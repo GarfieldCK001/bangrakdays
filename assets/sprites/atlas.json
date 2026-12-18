@@ -1,0 +1,15 @@
+{
+  "raven": {
+    "image": "raven.png",
+    "frameWidth": 24,
+    "frameHeight": 20,
+    "columns": 7,
+    "animations": {
+      "idle": { "frames": [0], "frameDurationMs": 100 },
+      "flyRight": { "frames": [1, 2, 3, 4, 5, 6], "frameDurationMs": 90 }
+    }
+  },
+  "coffee": { "image": "coffee.png", "width": 32, "height": 32 },
+  "takeout": { "image": "takeout.png", "width": 32, "height": 32 },
+  "skyline": { "image": "skyline.png", "width": 192, "height": 129 }
+}
