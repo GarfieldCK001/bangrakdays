@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12345a">
+  <meta name="description" content="A cozy pixel life and business simulator set in Bang Rak, Bangkok.">
+  <title>Bang Rak Days • ตั้งตัวในบางรัก</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./lifecycle.css">
+  <link rel="stylesheet" href="./play-shell.css">
+</head>
+<body>
+  <div id="app"></div>
+  <dialog id="modal"></dialog>
+  <noscript>เปิด JavaScript เพื่อเล่นเกม / Enable JavaScript to play / 请启用 JavaScript 游玩。</noscript>
+  <script>
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {once:true});
+    }
+  </script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

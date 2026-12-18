@@ -1,0 +1,831 @@
+html.playing-game,
+body.playing-game {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body.playing-game {
+  --play-gutter: clamp(4px, 1.4vw, 18px);
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-width: 0;
+  min-height: 0;
+  padding:
+    max(var(--play-gutter), env(safe-area-inset-top))
+    max(var(--play-gutter), env(safe-area-inset-right))
+    max(var(--play-gutter), env(safe-area-inset-bottom))
+    max(var(--play-gutter), env(safe-area-inset-left));
+  background: #dbeaf1;
+}
+
+/* The host mounts this bottom-right frame only while the public badge is enabled. */
+body.playing-game:has(> iframe#nl-badge-frame[title="Powered by Netlify"]) {
+  padding-bottom: max(66px, env(safe-area-inset-bottom));
+}
+
+body.playing-game #app {
+  height: 100%;
+  min-height: 0;
+}
+
+.frame.game-frame.play-shell {
+  --stage-ink: #152f43;
+  --stage-line: #9ab4c1;
+  --stage-panel: #f6fbfb;
+  --stage-teal: #236e6b;
+  display: grid;
+  grid-template-areas: "hud" "world" "scenes" "quick" "dock";
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--stage-line);
+  border-radius: 11px;
+  background: var(--stage-panel);
+  box-shadow: 0 6px 24px #203e4b20;
+}
+
+.play-hud {
+  grid-area: hud;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: clamp(5px, 1.2vw, 16px);
+  min-width: 0;
+  padding: 7px clamp(7px, 2vw, 22px);
+  background: var(--stage-panel);
+}
+
+.play-hud .play-clock.clock-strip {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.play-clock .clock-main {
+  grid-column: 1;
+  grid-row: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  gap: 12px;
+}
+
+.play-clock .clock-main strong,
+.play-clock #clock-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play-clock .clock-read {
+  color: var(--stage-teal);
+}
+
+.play-clock .clock-read b {
+  line-height: 1.15;
+}
+
+.play-clock .clock-day-meter {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  height: 3px;
+  background: #d5e3e4;
+}
+
+.play-clock .clock-day-meter span {
+  background: var(--stage-teal);
+}
+
+.play-clock .clock-controls {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .9fr) minmax(0, .65fr);
+  gap: 3px;
+}
+
+.play-clock .clock-controls button {
+  min-width: 0;
+  min-height: 38px;
+  padding: 2px 8px;
+  border-color: #bed3d5;
+  background: #fff;
+}
+
+.play-clock .clock-controls button[aria-pressed=true],
+.play-scenes button[aria-pressed=true] {
+  border-color: #165c59;
+  background: var(--stage-teal);
+  color: #fff;
+}
+
+.play-clock #clock-note {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  font-size: .74rem;
+}
+
+.play-money {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+}
+
+.play-money .hud-chip {
+  min-width: 0;
+  padding: 4px 7px;
+  border-color: #cee0df;
+  background: #e9f5ee;
+  color: #245740;
+}
+
+.play-money .hud-chip.debt {
+  border-color: #e6c0c2;
+  background: #f9e9e8;
+  color: #8c3544;
+}
+
+.play-money .hud-chip strong {
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.play-settings.quiet-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-color: #c6d7dc;
+  border-radius: 7px;
+  background: #edf6f7;
+}
+
+.play-world.map-card {
+  grid-area: world;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 8px;
+  border: 1px solid #789aa7;
+  border-radius: 6px;
+  background: #739baa;
+  box-shadow: none;
+}
+
+.play-world .map-viewport {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  aspect-ratio: auto;
+  container-type: size;
+  background:
+    linear-gradient(90deg, #45707d46 1px, transparent 1px) center / 16px 16px,
+    linear-gradient(0deg, #45707d46 1px, transparent 1px) center / 16px 16px,
+    linear-gradient(160deg, #7aa6ad, #4e758a);
+}
+
+.play-world canvas.world {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  aspect-ratio: 416 / 288;
+  object-fit: fill;
+  transform: translate(-50%, -50%);
+  touch-action: manipulation;
+}
+
+@supports (width: 1cqh) {
+  .play-world canvas.world {
+    /* The map clips extra art around the live area. The canvas itself always keeps its intrinsic ratio. */
+    width: min(max(100cqw, 144.445cqh), 150cqw, 190cqh);
+  }
+}
+
+.play-world canvas.world:focus-visible {
+  outline: 3px solid #fff7d9;
+  outline-offset: -4px;
+}
+
+.play-world .map-tags {
+  z-index: 1;
+}
+
+.play-world .map-tag {
+  align-self: start;
+  min-width: 0;
+  max-width: 68%;
+  border-color: #9dc6c9;
+  background: #18384cec;
+}
+
+.play-world .map-tag b,
+.play-world .map-weather {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play-world .map-weather {
+  max-width: 46%;
+  min-height: 32px;
+  border-color: #9dc6c9;
+  background: #18384cec;
+  pointer-events: auto;
+}
+
+.play-world .map-weather:hover {
+  background: #254e5f;
+}
+
+.play-world .map-hint {
+  right: 8px;
+  bottom: 7px;
+}
+
+.play-world .map-hint small {
+  font-size: .72rem;
+  background: #18384cd9;
+}
+
+.play-world .play-notice {
+  position: absolute;
+  z-index: 1;
+  right: 7px;
+  bottom: 7px;
+  left: 7px;
+  width: max-content;
+  max-width: calc(100% - 14px);
+  margin-left: auto;
+  padding: 4px 7px;
+  overflow: hidden;
+  border: 1px solid #98c0ba;
+  border-radius: 4px;
+  background: #f5fbebee;
+  color: #24453e;
+  font-size: .74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.play-world .play-notice:not(:empty) + .map-hint {
+  display: none;
+}
+
+.play-world .bubble {
+  z-index: 2;
+  max-width: min(440px, calc(100% - 16px));
+  background: #fffcef;
+}
+
+.play-world .save-alert:not(:empty) {
+  position: absolute;
+  z-index: 3;
+  top: 52px;
+  right: 8px;
+  left: 8px;
+  max-width: 430px;
+  margin-inline: auto;
+  border: 1px solid var(--warm-rule);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px #18384c30;
+}
+
+.play-scenes.location-buttons {
+  grid-area: scenes;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  padding: 5px 8px 4px;
+  border: 0;
+  background: var(--stage-panel);
+}
+
+.play-scenes button {
+  min-width: 0;
+  min-height: 38px;
+  padding: 3px 4px;
+  border-color: #c6d7dc;
+  border-radius: 5px;
+  background: #edf6f7;
+  font-size: clamp(.67rem, 2.7vw, .86rem);
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+
+.play-scenes button.state-locked {
+  border-style: dashed;
+  border-color: #bdccd0;
+  background: #e6ecee;
+  color: #536970;
+  opacity: 1;
+}
+
+.play-quick {
+  grid-area: quick;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 8px 6px;
+}
+
+.play-player {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 2px 5px;
+  border: 1px solid #c6d7dc;
+  border-radius: 6px;
+  background: #edf6f7;
+  color: var(--stage-ink);
+  text-align: start;
+}
+
+.play-player .avatar {
+  flex: none;
+  width: 33px;
+  height: 33px;
+  border-color: #a5c2c2;
+}
+
+.play-player > span,
+.play-turn {
+  min-width: 0;
+}
+
+.play-player strong,
+.play-player .play-vitals {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play-player strong {
+  font-size: .86rem;
+  line-height: 1.2;
+}
+
+.play-player .play-vitals {
+  color: #466268;
+  font-size: .71rem;
+}
+
+.play-turn .btn {
+  width: 100%;
+  min-height: 42px;
+  padding: 4px 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  font-size: .86rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play-running {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  padding: 4px 6px;
+  border: 1px solid #b6d8ce;
+  border-radius: 6px;
+  background: #e9f4ed;
+  font-size: .72rem;
+}
+
+.play-running strong,
+.play-running small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play-running .activity-progress {
+  height: 3px;
+}
+
+.play-dock {
+  grid-area: dock;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px 7px;
+  border-top: 1px solid #315065;
+  background: var(--stage-ink);
+}
+
+.dock-button {
+  display: grid;
+  gap: 3px;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+  min-height: 46px;
+  padding: 4px 2px;
+  border: 1px solid #406277;
+  border-radius: 5px;
+  background: #203e53;
+  color: #f3f9fc;
+  font-size: clamp(.65rem, 2.42vw, .86rem);
+  line-height: 1.13;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.dock-button:hover,
+.dock-button[aria-pressed=true] {
+  border-color: #bce1d5;
+  background: #285967;
+}
+
+.dock-button .icon {
+  width: 19px;
+  height: 19px;
+  color: #b1ddd4;
+}
+
+.dock-button[data-val="Finance"] .icon {
+  color: #f7cf92;
+}
+
+.dock-button:focus-visible {
+  outline-color: #ffdf9f;
+  outline-offset: -2px;
+}
+
+body.playing-game dialog {
+  max-height: calc(100vh - 18px);
+  max-height: calc(100dvh - max(18px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  overscroll-behavior: contain;
+}
+
+.category-panel,
+.popup-actions,
+.popup-shortcuts {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.popup-actions,
+.popup-shortcuts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.category-panel .catalog-open {
+  margin: 0;
+}
+
+.category-panel .action-card {
+  min-width: 0;
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+
+.category-panel .action-card.state-locked {
+  border-style: dashed;
+  background: #e9eff1;
+  color: #50676e;
+  opacity: 1;
+}
+
+.category-panel .action-card.state-blocked,
+.play-scenes button.state-blocked,
+.play-turn .btn.state-blocked {
+  border-color: #e4b6bf;
+  background: #fbedef;
+  color: #882e41;
+  opacity: 1;
+}
+
+.category-panel .kpi-panel {
+  margin: 0;
+}
+
+.dashboard-panel .profile {
+  background: #eff8f7;
+}
+
+.weather-panel {
+  display: grid;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid #bdd5d3;
+  border-radius: 6px;
+  background: #edf6f5;
+}
+
+@media (min-width: 740px) and (min-height: 561px) {
+  .play-world.map-card {margin-inline: 12px}
+  .play-scenes.location-buttons {padding-inline: 12px}
+  .play-quick {padding-inline: 12px}
+  .play-player {justify-self: start; width: min(100%, 290px)}
+  .play-turn {justify-self: end; width: min(100%, 265px)}
+  .play-dock {padding: 7px 11px}
+  .dock-button {min-height: 53px}
+}
+
+@media (max-width: 739px) {
+  .play-hud {
+    gap: 5px;
+    padding: 5px 6px;
+  }
+
+  .play-hud .play-clock.clock-strip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .play-clock .clock-main {
+    justify-content: space-between;
+    gap: 3px;
+  }
+
+  .play-clock .clock-main strong {font-size: .74rem}
+  .play-clock .clock-read b {font-size: .91rem}
+  .play-clock .clock-read .icon {display: none}
+  .play-clock #clock-note {display: none}
+  .play-clock .clock-day-meter {grid-column: 1}
+  .play-clock .clock-controls {grid-column: 1; grid-row: 3}
+  .play-clock .clock-controls button {min-height: 29px; padding: 0 2px; font-size: .68rem}
+
+  .play-money {
+    display: grid;
+    grid-auto-flow: row;
+    gap: 3px;
+  }
+
+  .play-money .hud-chip {
+    padding: 2px 4px;
+    gap: 0 3px;
+  }
+
+  .play-money .hud-chip strong {font-size: .79rem}
+  .play-money .hud-chip small {font-size: .63rem}
+  .play-money .hud-chip .icon {width: 12px; height: 12px}
+  .play-settings.quiet-button {width: 37px; min-height: 42px}
+  .play-world.map-card {margin-inline: 5px}
+  .play-scenes.location-buttons {gap: 3px; padding-inline: 5px}
+  .play-scenes button {min-height: 36px}
+  .play-quick {gap: 5px; padding-inline: 5px}
+}
+
+@media (max-width: 480px) {
+  .play-quick {grid-template-columns: minmax(0, 1.17fr) minmax(0, .83fr)}
+  .play-player .play-vitals {white-space: normal; font-size: .68rem; line-height: 1.24}
+  .play-turn .btn {white-space: normal; overflow-wrap: anywhere}
+
+  .setup .origin-grid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .setup .origin {
+    grid-template-columns: clamp(72px, 23vw, 100px) minmax(0, 1fr);
+    grid-template-rows: minmax(84px, auto);
+  }
+
+  .setup .origin canvas {
+    align-self: stretch;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: center center;
+  }
+
+  .setup .origin-info {
+    gap: 3px;
+    min-height: 0;
+    padding: 6px 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .setup .origin h2 {font-size: .91rem}
+  .setup .origin-info p {font-size: .76rem}
+  .popup-actions {grid-template-columns: minmax(0, 1fr)}
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .frame.game-frame.play-shell {
+    grid-template-areas:
+      "hud hud hud"
+      "scenes world quick"
+      "dock dock dock";
+    grid-template-columns: minmax(62px, 11%) minmax(0, 1fr) minmax(92px, 17%);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .play-hud {
+    gap: 6px;
+    padding: 3px 7px;
+  }
+
+  .play-hud .play-clock.clock-strip {
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+    gap: 2px 5px;
+  }
+
+  .play-clock .clock-controls {grid-column: 3; grid-row: 1 / 3}
+  .play-clock .clock-controls button {min-height: 35px; padding-inline: 4px}
+  .play-clock .clock-day-meter {grid-column: 1 / 3}
+  .play-clock .clock-main {gap: 6px}
+  .play-clock .clock-main strong {font-size: .74rem}
+  .play-money {display: flex}
+  .play-settings.quiet-button {width: 39px; min-height: 40px}
+  .play-world.map-card {margin-inline: 0}
+
+  .play-scenes.location-buttons {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 4px;
+    min-height: 0;
+    padding: 2px 5px;
+  }
+
+  .play-scenes button {min-height: clamp(28px, 9vh, 42px); font-size: .75rem}
+
+  .play-quick {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+
+  .play-player .avatar {width: 27px; height: 27px}
+  .play-player strong {font-size: .77rem}
+  .play-player .play-vitals {font-size: .63rem; white-space: normal}
+  .play-turn .btn {font-size: .73rem; white-space: normal; overflow-wrap: anywhere}
+  .play-dock {margin-top: 4px; padding: 3px 6px}
+  .dock-button {min-height: 42px}
+  .dock-button .icon {width: 17px; height: 17px}
+}
+
+@media (max-width: 360px) {
+  .play-money .hud-chip .icon {display: none}
+  .play-money .hud-chip {grid-template-columns: minmax(0, 1fr)}
+  .play-clock .clock-main strong {font-size: .71rem}
+  .play-scenes button {font-size: .66rem}
+  .play-dock {gap: 3px; padding-inline: 4px}
+  .dock-button {font-size: .61rem}
+}
+.fatigue-indicator{
+  --fatigue-color:#236343;--fatigue-background:#e1f5e9;--fatigue-fill:#388755;
+  display:grid;grid-template-columns:max-content 1fr;align-items:center;gap:3px 7px;
+  margin-top:4px;padding:3px 6px;border-radius:5px;background:var(--fatigue-background);color:var(--fatigue-color);
+  font-size:.78rem;font-weight:700;
+}
+.fatigue-indicator[data-band=medium]{--fatigue-color:#644402;--fatigue-background:#fff0ba;--fatigue-fill:#ad750a}
+.fatigue-indicator[data-band=high]{--fatigue-color:#8b2d43;--fatigue-background:#fbdbe3;--fatigue-fill:#bf3c55}
+.fatigue-indicator.compact{display:inline-block;margin:0;padding:2px 5px;font-size:inherit;white-space:nowrap}
+.fatigue-track{grid-column:1/-1;height:4px;background:#17304d26;border-radius:3px;overflow:hidden}
+.fatigue-track>span{height:100%;display:block;background:var(--fatigue-fill)}
+.fatigue-band{font-weight:500}
+
+
+.debt-presets {
+  margin-block: 7px;
+}
+
+.shop-product {
+  padding: 12px;
+}
+
+.shop-product header,
+.shop-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.shop-product header b {
+  color: var(--green-ink);
+}
+
+.shop-offer {
+  flex: 1 1 110px;
+  min-width: 0;
+}
+
+.shop-offer .btn {
+  width: 100%;
+}
+
+.shop-offer small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.shop-offer .btn.state-locked {
+  background: #e9eff1;
+  color: #50676e;
+  border-style: dashed;
+  opacity: 1;
+}
+
+.shop-offer .btn.state-blocked {
+  color: #882e41;
+  background: #fbedef;
+  border-color: #e4b6bf;
+  opacity: 1;
+}
+
+
+.staff-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.staff-person .avatar {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+
+.staff-panel .weather-panel .btn {
+  white-space: normal;
+}
+
+.catalog-open .btn.state-locked {
+  background: #e9eff1;
+  color: #50676e;
+  border-color: #bdcdd2;
+  border-style: dashed;
+  opacity: 1;
+}
+
+
+.arcade-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.arcade-grid .arcade-tile {
+  min-width: 0;
+  min-height: 62px;
+  padding-inline: 6px;
+  overflow-wrap: anywhere;
+}
+
+.arcade-tile[aria-pressed=true] {
+  background: #d9eee9;
+  opacity: 1;
+}
+
+.family-letter {
+  display: grid;
+  gap: 12px;
+}
+
+
+.play-clock #clock-rate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.play-clock .clock-controls .clock-slots {
+  background: #edf7f3;
+  color: #205b52;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.clock-speed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+  gap: 6px;
+}
+
+.clock-speed-grid .btn[aria-pressed=true] {
+  border-color: #236e6b;
+  background: #d9eee9;
+  color: #165c59;
+}
