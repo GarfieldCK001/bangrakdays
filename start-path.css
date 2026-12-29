@@ -86,20 +86,22 @@
   min-height: 44px;
   margin-inline-start: auto;
 }
-.start-path-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 5px 0 0;
-  padding: 0;
-  list-style: none;
+.family-picker .start-path-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.start-path-chips li {
-  padding: 2px 6px;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  background: var(--panel);
-  font-size: .8rem;
+.family-picker .start-path-option {
+  align-items: center;
+  overflow-wrap: anywhere;
+  padding: 8px;
+  gap: 6px;
+}
+.family-picker input {
+  margin: 0;
+}
+@media (min-width: 840px) {
+  .family-picker .start-path-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .start-path-preview {
   flex: 1 1 175px;

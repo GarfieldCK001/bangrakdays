@@ -107,9 +107,9 @@ export const HELP = [
       {
         title: text('เริ่มชีวิตใหม่', 'Start a new life', '开启新生活'),
         body: text(
-          'จากหน้าแรกเลือก เริ่มชีวิตใหม่ แล้วเลือกหนึ่งในสามช่องเซฟ ใช้ช่องว่างเพื่อเก็บชีวิตเดิมแยกไว้ เลือกภูมิหลังเพื่อกำหนดทักษะแล้วตั้งชื่อ ทุกคนได้เงินจากพ่อแม่ ฿10,000 เลือกยอดกู้เรียน ระยะชำระ และเกณฑ์หนี้บริโภคได้ในส่วนความยาก ข้ามบทสอนได้จากตัวเลือกในหน้าสร้างตัวละคร และเปิดใหม่ได้จากวิธีเล่น',
-          'Choose New life from the title screen and select one of three slots. Use an empty slot to keep your earlier life separate. Choose a background and name. Everyone receives ฿10,000 from their family. Set the student loan, its term and the consumer-debt threshold in difficulty setup. Skip the tutorial in character setup or replay it from How to play.',
-          '从标题界面选择开启新生活，再选三个存档之一。使用空存档位可以单独保留以往的人生。选择背景并输入名字。每位角色都获得父母提供的 ฿10,000。可在难度设置里选择助学贷款、期限和消费债务门槛。创建角色时可以跳过教程，也可以在玩法指南重新打开。',
+          'จากหน้าแรกเลือก เริ่มชีวิตใหม่ แล้วเลือกหนึ่งในสามช่องเซฟ ใช้ช่องว่างเพื่อเก็บชีวิตเดิมแยกไว้ เลือกภูมิหลังเพื่อกำหนดทักษะแล้วตั้งชื่อ เลือกฐานะเองหรือสุ่มก็ได้ ฐานะมีผลต่อเงินตั้งต้นและทุนเรียน เลือกยอดกู้เรียน ระยะชำระ และเกณฑ์หนี้บริโภคได้ในส่วนความยาก ข้ามบทสอนได้จากตัวเลือกในหน้าสร้างตัวละคร และเปิดใหม่ได้จากวิธีเล่น',
+          'Choose New life from the title screen and select one of three slots. Use an empty slot to keep your earlier life separate. Choose a background and name. Choose your family circumstances or roll randomly. This affects your starting funds and education funding. Set the student loan, its term and the consumer-debt threshold in difficulty setup. Skip the tutorial in character setup or replay it from How to play.',
+          '从标题界面选择开启新生活，再选三个存档之一。使用空存档位可以单独保留以往的人生。选择背景并输入名字。自选或随机决定家境，影响启动资金和助学金。可在难度设置里选择助学贷款、期限和消费债务门槛。创建角色时可以跳过教程，也可以在玩法指南重新打开。',
         ),
       },
       {
@@ -161,9 +161,9 @@ export const HELP = [
       {
         title: text('อายุเพิ่มเมื่อขึ้นปีใหม่', 'Age changes at the new year', '新年时年龄增长'),
         body: text(
-          'ตัวละครเริ่มที่อายุ 21 ปี หนึ่งเดือนในเกมมี 30 วัน และ 12 เดือนเป็นหนึ่งปี เมื่อขึ้นปีใหม่อายุเพิ่ม 1 ปี วันที่ 30 ของทุกเดือนปิดค่าเช่า ค่าไฟ และค่าใช้จ่ายของทรัพย์สินกับสัตว์เลี้ยงถ้ามี',
-          'Your character starts at age 21. Each game month has 30 days and each year has 12 months. Age increases by one when the new year begins. Rent, electricity and any property or pet costs are due at month-end.',
-          '角色从 21 岁开始。游戏每月 30 天，每年 12 个月。进入新年时年龄增加一岁。每月末结算房租、电费，以及适用的房车和宠物费用。',
+          'โหมดพื้นฐานเริ่มงานอายุ 21 ปี โหมดเรียนเริ่มอายุ 15 ปี จบ ปวส. แล้วเลือกเทียบโอนต่อปริญญาตรีได้ ต่อโทเพิ่ม 2 ปี ต่อเอกอีก 3 ปี เวลาเริ่มงานขึ้นกับวุฒิ หนึ่งเดือนในเกมมี 30 วัน และ 12 เดือนเป็นหนึ่งปี เมื่อขึ้นปีใหม่อายุเพิ่ม 1 ปี วันที่ 30 ของทุกเดือนปิดค่าเช่า ค่าไฟ และค่าใช้จ่ายของทรัพย์สินกับสัตว์เลี้ยงถ้ามี',
+          'Basic mode starts at 21. In education mode, plan from age 15. Transfer a diploma into a bachelor’s degree, then add two years for a master’s and three for a doctorate. Each game month has 30 days and each year has 12 months. Age increases by one when the new year begins. Rent, electricity and any property or pet costs are due at month-end.',
+          '基础模式从 21 岁开始。升学模式从 15 岁开始，可从高级职业文凭转入本科，再读两年硕士和三年博士。游戏每月 30 天，每年 12 个月。进入新年时年龄增加一岁。每月末结算房租、电费，以及适用的房车和宠物费用。',
         ),
       },
       {

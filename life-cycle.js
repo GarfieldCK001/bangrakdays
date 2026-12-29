@@ -44,18 +44,18 @@ function monthlyReviews(raw) {
   });
 }
 
-export function dayAtAge(age) {
-  return (age - STARTING_AGE) * DAYS_PER_YEAR + 1;
+export function dayAtAge(age, startAge = STARTING_AGE) {
+  return (age - startAge) * DAYS_PER_YEAR + 1;
 }
 
-export function calendarFor(totalDay) {
+export function calendarFor(totalDay, startAge = STARTING_AGE) {
   const completedYears = Math.floor((totalDay - 1) / DAYS_PER_YEAR);
   return {
     day: (totalDay - 1) % LAST_DAY + 1,
     month: Math.floor((totalDay - 1) / LAST_DAY) % MONTHS_PER_YEAR + 1,
     year: completedYears + 1,
     totalDay,
-    age: STARTING_AGE + completedYears,
+    age: startAge + completedYears,
   };
 }
 
@@ -92,14 +92,14 @@ export function restoreLineage(raw, safeName) {
   };
 }
 
-export function restoreLife(raw, day, netWorth) {
+export function restoreLife(raw, day, netWorth, startAge) {
   const life = createLife(netWorth);
   if (!raw || typeof raw !== 'object') return life;
   if (Array.isArray(raw.monthHistory)) {
     const dates = new Map();
     for (const item of raw.monthHistory.slice(-MAX_MONTH_HISTORY)) {
       if (!Number.isSafeInteger(item?.day) || item.day < LAST_DAY || item.day >= day || item.day % LAST_DAY !== 0) continue;
-      const date = calendarFor(item.day);
+      const date = calendarFor(item.day, startAge);
       dates.set(item.day, { ...fields(item, monthKeys), year: date.year, month: date.month, age: date.age, kpis: monthlyReviews(item.kpis) });
     }
     life.monthHistory = Array.from(dates.values()).sort((first, next) => first.day - next.day);
@@ -113,18 +113,18 @@ export function restoreRetirement(raw, run, netWorth, debt, fromOldArchive = fal
   if (fromOldArchive && endingIds.includes(run.endingId)) {
     return {
       ...retirementSnapshot(run, netWorth, debt, 'legacy-archive'),
-      age: calendarFor(run.day).age + 1, endingId: run.endingId,
+      age: calendarFor(run.day, run.education?.startAge).age + 1, endingId: run.endingId,
     };
   }
   if (!raw || !['retirement', 'bankruptcy', 'fraud', 'legacy-archive'].includes(raw.reason) || !endingIds.includes(raw.endingId)
     || !Number.isSafeInteger(raw.day) || raw.day < 1 || raw.day > run.day
-    || raw.reason === 'retirement' && raw.day < dayAtAge(RETIREMENT_AGE)
+    || raw.reason === 'retirement' && raw.day < dayAtAge(RETIREMENT_AGE, run.education?.startAge)
     || raw.reason !== 'retirement' && !run.finished) return null;
   const components = Object.fromEntries(Object.entries(scoreCaps).map(([key, cap]) => [key, number(raw.components?.[key], 0, cap)]));
   const snapshot = {
     ...fields(raw, terminalKeys),
     reason: raw.reason,
-    age: calendarFor(raw.day).age + Number(raw.reason === 'legacy-archive'),
+    age: calendarFor(raw.day, run.education?.startAge).age + Number(raw.reason === 'legacy-archive'),
     endingId: raw.endingId,
     components,
     score: Object.values(components).reduce((sum, value) => sum + value, 0),
@@ -137,16 +137,16 @@ export function restoreRetirement(raw, run, netWorth, debt, fromOldArchive = fal
 
 export function lifeStageFor(run) {
   if (run.finished) return ['bankruptcy','fraud'].includes(run.retirement?.reason) ? 'game-over' : 'archived';
-  if (run.retirement) return run.day >= dayAtAge(SUCCESSION_AGE) ? 'succession-ready' : 'retired';
-  return run.day >= dayAtAge(RETIREMENT_AGE) ? 'retirement-ready' : 'adult';
+  if (run.retirement) return run.day >= dayAtAge(SUCCESSION_AGE, run.education?.startAge) ? 'succession-ready' : 'retired';
+  return run.day >= dayAtAge(RETIREMENT_AGE, run.education?.startAge) ? 'retirement-ready' : 'adult';
 }
 
 export function relationshipDueFor(run) {
-  return !run.finished && !run.retirement && !run.lineage.relationship && run.day >= dayAtAge(HOUSEHOLD_AGE);
+  return !run.finished && !run.retirement && !run.lineage.relationship && run.day >= dayAtAge(HOUSEHOLD_AGE, run.education?.startAge);
 }
 
 export function closeLifeMonth(run, netWorth, debt, minimums = {}) {
-  const date = calendarFor(run.day);
+  const date = calendarFor(run.day, run.education?.startAge);
   const { openingWorth, ...progress } = run.life.monthProgress;
   const { cash, energy, morale, skill, reputation } = run;
   const summary = {
@@ -208,7 +208,7 @@ export function retirementSnapshot(run, netWorth, debt, reason = 'retirement') {
   const allowance = reason === 'retirement' && score >= 35
     ? Math.min(MAX_FAMILY_ALLOWANCE, monthlyGift, Math.floor(score / 5) * 125) : 0;
   return {
-    reason, day, age: calendarFor(day).age, endingId, score, components, allowance,
+    reason, day, age: calendarFor(day, run.education?.startAge).age, endingId, score, components, allowance,
     cash, netWorth, debt, energy, morale, skill, reputation, shifts, gigs, orders,
   };
 }
@@ -228,7 +228,7 @@ export function successorLineage(run) {
   const terminal = run.retirement;
   const allowance = retirementAllowance(terminal);
   const parent = {
-    name: run.name, age: calendarFor(run.day).age, endingId: terminal.endingId, score: terminal.score,
+    name: run.name, age: calendarFor(run.day, run.education?.startAge).age, endingId: terminal.endingId, score: terminal.score,
     allowance, remainingPayments: allowance ? 12 : 0,
   };
   return {

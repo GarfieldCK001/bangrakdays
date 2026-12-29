@@ -1,6 +1,6 @@
 const tr = (th, en, zh) => [th, en, zh];
 
-// These are fictional tuition totals used by the age-15-to-21 game route.
+// These are fictional tuition totals used by the education route.
 export const EDUCATION_SCHOOLS = [
   {
     id: 'public', cost: 9_000, skill: 0, portfolio: 1,
@@ -22,13 +22,13 @@ export const EDUCATION_SCHOOLS = [
 export const EDUCATION_COLLEGES = [
   {
     id: 'public-university', cost: 36_000, skill: 2, portfolio: 2,
-    name: tr('มหาวิทยาลัยรัฐบาล', 'Public university', '公立大学'),
+    name: tr('ปริญญาตรี มหาวิทยาลัยรัฐ', 'Public university · Bachelor’s', '公立大学本科'),
     description: tr('เรียนเฉพาะทางและทำโครงงานในงบปานกลาง', 'Specialize and complete projects on a mid-range budget.', '以中等预算学习专业并完成项目。'),
   },
   {
     id: 'private-university', cost: 66_000, skill: 3, portfolio: 2,
-    name: tr('มหาวิทยาลัยเอกชน', 'Private university', '私立大学'),
-    description: tr('มีวิชาเฉพาะทางเพิ่มและใช้งบค่าเรียนสูงสุดในเกม', 'Take more specialist classes at the highest tuition in the game.', '提供更多专业课程，学费为游戏中最高。'),
+    name: tr('ปริญญาตรี มหาวิทยาลัยเอกชน', 'Private university · Bachelor’s', '私立大学本科'),
+    description: tr('มีวิชาเฉพาะทางเพิ่ม ค่าเรียนสูงกว่ามหาวิทยาลัยรัฐ', 'Take more specialist classes at a higher cost.', '提供更多专业课程，学费较高。'),
   },
   {
     id: 'higher-vocational', cost: 27_000, skill: 2, portfolio: 3,
@@ -36,6 +36,33 @@ export const EDUCATION_COLLEGES = [
     description: tr('ทำชิ้นงานและฝึกงานกับสถานประกอบการ ค่าเรียนต่ำสุดในช่วงนี้', 'Build projects and work experience at the lowest tuition in this stage.', '通过实作和实习积累经验，本阶段学费最低。'),
   },
 ];
+
+export const TRANSFERS = [
+  { id: 'public-university', name: EDUCATION_COLLEGES[0].name, cost: 18_000, skill: 1, portfolio: 1, years: 2 },
+  { id: 'private-university', name: EDUCATION_COLLEGES[1].name, cost: 33_000, skill: 2, portfolio: 1, years: 2 },
+];
+export const MASTER = {
+  id: 'master', name: tr('ปริญญาโท', 'Master’s degree', '硕士'), cost: 42_000, skill: 2, portfolio: 1, years: 2,
+};
+export const DOCTOR = {
+  id: 'doctor', name: tr('ปริญญาเอก', 'Doctorate', '博士'), cost: 72_000, skill: 3, portfolio: 1, years: 3,
+};
+
+// A diploma can lead to graduate studies only through a completed bachelor’s.
+export function studyRoute({ schoolId, collegeId, transferId, masterId, doctorId }) {
+  const school = byId(EDUCATION_SCHOOLS, schoolId) ?? EDUCATION_SCHOOLS[0];
+  const college = byId(EDUCATION_COLLEGES, collegeId) ?? EDUCATION_COLLEGES[0];
+  const diploma = college.id === 'higher-vocational';
+  const transfer = diploma ? byId(TRANSFERS, transferId) : undefined;
+  const bachelor = diploma ? transfer : college;
+  const master = bachelor && masterId === MASTER.id ? MASTER : undefined;
+  const doctor = master && doctorId === DOCTOR.id ? DOCTOR : undefined;
+  const courses = [school, college, transfer, master, doctor].filter(Boolean);
+  // Keep the original work entry age for existing diploma and direct degree saves.
+  const bachelorAge = transfer ? 20 + transfer.years : 21;
+  const startAge = bachelorAge + (master?.years ?? 0) + (doctor?.years ?? 0);
+  return { school, college, diploma, transfer, bachelor, master, doctor, courses, bachelorAge, startAge };
+}
 
 export const EDUCATION_FIELDS = [
   {
@@ -87,30 +114,32 @@ function repaymentYears(input) {
   return Number.isInteger(years) && years > 0 ? Math.min(years, 15) : 5;
 }
 
-export function educationQuote({
-  schoolId, collegeId, fieldId, loanEnabled, loanYears, familyId,
-} = {}) {
-  const school = byId(EDUCATION_SCHOOLS, schoolId) ?? EDUCATION_SCHOOLS[0];
-  const college = byId(EDUCATION_COLLEGES, collegeId) ?? EDUCATION_COLLEGES[0];
+export function educationQuote(input = {}) {
+  const { fieldId, loanEnabled, loanYears, familyId } = input;
+  const { school, college, transfer, master, doctor, courses, startAge } = studyRoute(input);
+  const sum = key => courses.reduce((total, course) => total + course[key], 0);
   const field = byId(EDUCATION_FIELDS, fieldId) ?? EDUCATION_FIELDS[0];
   const family = Object.hasOwn(EDUCATION_SUPPORT, familyId) ? familyId : 'middle';
   const funding = EDUCATION_SUPPORT[family];
-  const totalCost = school.cost + college.cost;
+  const totalCost = sum('cost');
   const familySupport = Math.min(totalCost, funding.family);
   const scholarship = Math.min(totalCost - familySupport, funding.scholarship);
   const remaining = totalCost - familySupport - scholarship;
-  const eligibleLoan = Math.min(college.cost, remaining);
+  const eligibleLoan = Math.min(totalCost - school.cost, remaining);
   const principal = loanEnabled === true ? eligibleLoan : 0;
   const ownCost = remaining - principal;
-  const opportunityCost = ownCost >= WORK_PORTFOLIO_THRESHOLD ? 1 : 0;
+  const opportunityCost = Number(ownCost >= WORK_PORTFOLIO_THRESHOLD)
+    + Number(Boolean(master) && ownCost >= 60_000)
+    + Number(Boolean(doctor) && ownCost >= 120_000);
   const years = repaymentYears(loanYears);
   return {
     schoolId: school.id, collegeId: college.id, fieldId: field.id, familyId: family,
+    transferId: transfer?.id ?? 'none', masterId: master?.id ?? 'none', doctorId: doctor?.id ?? 'none', startAge,
     loanEnabled: principal > 0, loanYears: years, eligibleLoan,
     totalCost, familySupport, scholarship, principal, ownCost, opportunityCost,
     monthlyPayment: Math.ceil(principal / (years * 12)),
-    skillBonus: school.skill + college.skill,
-    portfolioBonus: school.portfolio + college.portfolio - opportunityCost,
+    skillBonus: sum('skill'),
+    portfolioBonus: sum('portfolio') - opportunityCost,
     matchBonus: MATCH_BONUS,
     eligibleJobs: [...field.jobs],
   };
@@ -123,6 +152,7 @@ export function restoreEducation(raw, familyId = raw?.familyId) {
     || !byId(EDUCATION_FIELDS, raw.fieldId)) return null;
   return educationQuote({
     schoolId: raw.schoolId, collegeId: raw.collegeId, fieldId: raw.fieldId,
+    transferId: raw.transferId, masterId: raw.masterId, doctorId: raw.doctorId,
     loanEnabled: raw.loanEnabled, loanYears: raw.loanYears, familyId,
   });
 }

@@ -491,7 +491,7 @@ function readSave(raw) {
     value.ethics = restoreWorkEthics(value.ethics, value.day);
     const totalDebt = financeSummary(value).totalDebt;
     const netWorth = value.cash + savingsPayout(value.savings, value.savingsDay, value.day) + value.fundValue + homeAssetValue(value) - totalDebt;
-    value.life = restoreLife(value.life, value.day, netWorth);
+    value.life = restoreLife(value.life, value.day, netWorth, value.education?.startAge);
     value.lineage = restoreLineage(value.lineage, safeName);
     value.retirement = restoreRetirement(value.retirement, value, netWorth, totalDebt, earlierSave && value.finished);
     value.motherLetter = restoreMotherLetter(value.motherLetter, value);
@@ -556,7 +556,7 @@ export function hasOccupiedSlot(id = getActiveSlot()) {
 
 export function legacyOptions() {
   return listSlots().filter(({ run, archived }) => archived && !['bankruptcy','fraud'].includes(run.retirement?.reason)).map(({ id, run }) => ({
-    slotId: id, name: run.name, age: run.retirement?.age ?? calendarFor(run.day).age,
+    slotId: id, name: run.name, age: run.retirement?.age ?? calendarFor(run.day, run.education?.startAge).age,
     endingId: run.endingId, perk: legacyPerk(run.endingId),
   }));
 }
@@ -603,7 +603,9 @@ export function startNew(name, originId, avatarId = '', difficultyId = 'standard
   const perk = source?.finished && !['bankruptcy','fraud'].includes(source.retirement?.reason) ? legacyPerk(source.endingId) : null;
   const run = makeRun(name, originId, avatarId, difficultyId, options, source, perk);
   const sim = new Simulation(run, setActiveSlot(id));
-  sim.record(lifeStory.started, lifeStory.startedBody);
+  sim.record(lifeStory.started, LANGUAGES.map(lang => words(lang, lifeStory.startedBody, {
+    funds: amount(lang, run.cash), age: sim.age,
+  })));
   sim.checkpoint({ replace: true });
   return sim;
 }
@@ -611,7 +613,7 @@ export function startNew(name, originId, avatarId = '', difficultyId = 'standard
 function makeRun(name, originId, avatarId, difficultyId, options, source, perk) {
   const difficulty = difficultyFor(difficultyId);
   const background = restoreBackground(options.background);
-  const education = restoreEducation(options.education);
+  const education = restoreEducation(options.education, background?.familyId);
   const origin = previewOrigin(originId, background);
   const finance = options.finance ?? options;
   const run = {
@@ -880,7 +882,7 @@ export class Simulation {
     if (!this.checkSave()) return { ok: false, message: words(lang, text.saveConflict) };
     if (this.lifeStage !== 'retired') return { ok: false, message: words(lang, lifeStory.noSuccession) };
     const r = this.run;
-    r.day = Math.max(r.day, dayAtAge(SUCCESSION_AGE));
+    r.day = Math.max(r.day, dayAtAge(SUCCESSION_AGE, r.education?.startAge));
     r.slot = r.clockSlot = r.clockMinute = 0;
     const body = castLines(r.lineage.generation, lifeStory.epilogueBody);
     this.record(lifeStory.epilogue, body, lang);
@@ -951,7 +953,7 @@ export class Simulation {
   }
 
   get calendar() {
-    return calendarFor(this.run.day);
+    return calendarFor(this.run.day, this.run.education?.startAge);
   }
 
   get age() {

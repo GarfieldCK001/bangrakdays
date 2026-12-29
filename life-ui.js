@@ -4,9 +4,9 @@ import { STUDENT_PRESETS } from './life-finance.js';
 import { homeLifeLabel } from './home-life-ui.js';
 
 export const lifeLabels = {
-  lifeIntro: ['พ่อแม่ให้เงินตั้งตัว ฿10,000 คุณย้ายเข้าห้องพัดลมในบางรักตอนอายุ 21 ปี ลองสมัครงานหรือเปิดกิจการ แล้วตัดสินใจว่าคุณอยากมีชีวิตแบบไหนก่อนเกษียณ', 'Your parents give you ฿10,000 to get started. At 21 you move into a fan room in Bang Rak. Apply for a job or open a business and decide what sort of life you want before retirement.', '21 岁的你带着父母给的 ฿10,000 搬进挽叻的风扇房。去求职或创业，决定退休之前想过怎样的生活。'],
-  lifeDifficulty: ['ระดับความยากปรับค่าอาหารและการพักฟื้น ค่าเช่าห้องพัดลม ฿2,500 ต่อเดือน และเงินตั้งตัวจากพ่อแม่ ฿10,000', 'Difficulty adjusts food costs and recovery. The fan room costs ฿2,500 per month. Your family gives you ฿10,000 upfront.', '难度影响餐费和恢复速度。风扇房月租 ฿2,500，父母提供 ฿10,000 启动金。'],
-  originGuide: ['เลือกเรื่องราวและทักษะติดตัว เงินตั้งต้นจากพ่อแม่เท่ากันทุกภูมิหลัง', 'Choose your story and starting skills. Family startup money is the same for every background.', '选择背景故事与起始技能。所有背景的家人启动金相同。'],
+  lifeIntro: ['เลือกหรือสุ่มฐานะครอบครัว แล้วลองตั้งตัวด้วยงานประจำ ฟรีแลนซ์ หรือธุรกิจของคุณเอง', 'Choose your family circumstances or leave them to chance. Build a life through employment, freelance work or your own business.', '自选或随机决定家境。通过上班、接单或创业，过上自己想要的生活。'],
+  lifeDifficulty: ['ระดับความยากมีผลต่อค่าอาหารและการพักฟื้น ค่าเช่าขึ้นกับพื้นที่ทำงาน', 'Difficulty affects food costs and recovery. Rent depends on where you work.', '难度影响餐费和恢复速度，房租取决于工作地点。'],
+  originGuide: ['เลือกเรื่องราวและทักษะติดตัว เงินตั้งต้นขึ้นกับฐานะครอบครัวที่เลือกไว้', 'Choose your story and starting skills. Your family circumstances determine starting funds.', '选择背景故事和起始技能。启动资金由家庭经济状况决定。'],
   debtSetup: ['เงื่อนไขหนี้เริ่มเกม', 'Starting debt settings', '开局债务设置'],
   debtPreset_none: ['เริ่มไม่มีหนี้กู้เรียน', 'No student loan', '无助学贷款'],
   debtPreset_starter: ['กู้เรียน {cost} · 5 ปี', 'Student loan {cost} · 5 years', '助学贷款 {cost} · 5 年'],
@@ -72,7 +72,7 @@ export const lifeLabels = {
   familyRemaining: ['{amount} ต่อเดือน · เหลือ {count} งวด', '{amount} per month · {count} payments left', '每月 {amount} · 剩 {count} 期'],
   generation: ['รุ่นที่ {number}', 'Generation {number}', '第 {number} 代'],
   timeline: ['แผนชีวิต', 'Life timeline', '人生时间线'],
-  timeline21: ['21 ปี · เริ่มงาน หาเงินค่าเช่า และเลือกทางทำมาหากิน', '21 · Establish yourself, pay the rent and pick your path', '21 岁 · 起步、交房租并选择谋生路线'],
+  timeline21: ['{startAge} ปี · เริ่มงาน หาเงินค่าเช่า และเลือกทางทำมาหากิน', '{startAge} · Establish yourself, pay the rent and pick your path', '{startAge} 岁 · 起步、交房租并选择谋生路线'],
   timeline39: ['39 ปี · เริ่มมีคู่และวางแผนเลี้ยงลูกหรือดูแลเด็กในครอบครัว', '39 · Build a partnership and plan to raise a child or care for a young relative', '39 岁 · 建立伴侣关系，计划养育孩子或照顾家中晚辈'],
   timeline50: ['50 ปี · ปิดรอบการงานและคิดคะแนนเกษียณ', '50 · Close your working life and calculate your retirement score', '50 岁 · 结束工作生涯并结算退休评分'],
   timeline60: ['60 ปี · ส่งทายาทวัย 21 เข้าทำงาน', '60 · See your 21-year-old successor into working life', '60 岁 · 送 21 岁的继承人走入职场'],
@@ -270,9 +270,9 @@ export function planBody(sim, options, ui) {
     '<button type="submit" class="btn primary">'+esc(t('planStart'))+'</button></form>';
 }
 
-export function timelineBody(ui) {
+export function timelineBody(ui, startAge = 21) {
   const {t,esc}=ui;
-  return '<ol class="life-timeline">'+[21,39,50,60].map(age=>'<li>'+esc(t('timeline'+age))+'</li>').join('')+'</ol>';
+  return '<ol class="life-timeline">'+[21,39,50,60].map(age=>'<li>'+esc(t('timeline'+age, { startAge }))+'</li>').join('')+'</ol>';
 }
 
 export function monthlyBody(month, history, pending, finance, ui) {

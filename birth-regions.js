@@ -88,9 +88,9 @@ export const PROVINCES = Object.freeze(
 );
 
 export const FAMILY_ODDS = Object.freeze([
-  { id: 'low', chance: 30, cash: 8_000, name: ['ครอบครัวฐานะยากจน', 'Low-income family', '低收入家庭'] },
-  { id: 'middle', chance: 55, cash: 10_000, name: ['ครอบครัวฐานะปานกลาง', 'Middle-income family', '中等收入家庭'] },
-  { id: 'high', chance: 15, cash: 13_500, name: ['ครอบครัวฐานะดี', 'Affluent family', '富裕家庭'] },
+  { id: 'low', chance: 30, cash: 8_000, name: ['ยากจน', 'Low income', '低收入'] },
+  { id: 'middle', chance: 55, cash: 10_000, name: ['ปานกลาง', 'Middle income', '中等收入'] },
+  { id: 'high', chance: 15, cash: 13_500, name: ['ร่ำรวย', 'Wealthy', '富裕'] },
 ].map(({ name, ...family }) => Object.freeze({ ...family, name: Object.freeze(name) })));
 
 const capitalEconomy = Object.freeze({ wageRate: 1, livingRate: 1, businessRate: 1, commuteRate: 1 });
@@ -113,22 +113,22 @@ export function workRegionName(background, lang = 'th') {
   return provinceName(workplace, lang);
 }
 
-export function resolveBackground({ provinceId = 'random', workRegion = 'bangkok' } = {}, random = Math.random) {
-  const birthplace = provinceById.get(provinceId)
-    ?? PROVINCES[Math.floor(random() * PROVINCES.length)];
+function drawFamily(random) {
   const roll = random() * 100;
   let threshold = 0;
-  let family = FAMILY_ODDS.at(-1);
   for (const entry of FAMILY_ODDS) {
     threshold += entry.chance;
-    if (roll < threshold) {
-      family = entry;
-      break;
-    }
+    if (roll < threshold) return entry.id;
   }
+  return FAMILY_ODDS.at(-1).id;
+}
+
+export function resolveBackground({ provinceId = 'random', workRegion = 'bangkok', familyId = 'random' } = {}, random = Math.random) {
+  const birthplace = provinceById.get(provinceId)
+    ?? PROVINCES[Math.floor(random() * PROVINCES.length)];
   return {
     provinceId: birthplace.id,
-    familyId: family.id,
+    familyId: familyIds.has(familyId) ? familyId : drawFamily(random),
     workRegion: normalizeWorkRegion(birthplace.id, workRegion),
   };
 }

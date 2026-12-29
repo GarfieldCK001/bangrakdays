@@ -1,6 +1,6 @@
 import {deviceCondition} from './life-finance.js';
-import {createStartDraft,updateStartDraft,setupStartBody,educationPathBody,startPathLabels,createInterviewPractice,applyInterviewPractice,interviewPracticeBody} from './start-path-ui.js';
-import {resolveBackground,economyFor,workRegionName,provinceName} from './birth-regions.js';
+import {createStartDraft,updateStartDraft,setupStartBody,educationPathBody,educationSteps,educationSummary,startPathLabels,createInterviewPractice,applyInterviewPractice,interviewPracticeBody} from './start-path-ui.js';
+import {resolveBackground,economyFor,workRegionName,provinceName,FAMILY_ODDS} from './birth-regions.js';
 import {educationQuote} from './education-path.js';
 import {assetUrl} from './asset.js';
 import {ethicsLabels} from './work-ethics.js';
@@ -138,6 +138,15 @@ function setupBudget(){
   const market=economyFor(state.startBackground);
   return {living:startingLivingCosts(rate,state.startBackground),income:(Math.round(entry.wages[0]*market.wageRate)-Math.round(SHIFT_COMMUTE*market.commuteRate))*22};
 }
+function updateBackground(field){
+  const draft=state.startDraft;
+  const current=state.startBackground;
+  state.startBackground=resolveBackground({
+    provinceId:field==='provinceId'?draft.provinceId:current.provinceId,
+    familyId:field==='familyId'?draft.familyId:current.familyId,
+    workRegion:draft.workRegion,
+  });
+}
 const genderLabel=gender=>t(gender==='female'?'characterFemale':'characterMale');
 function genderPicker(selected,formId){
   return '<fieldset class="character-gender"><legend>'+esc(t('characterGender'))+'</legend><div>'+
@@ -146,7 +155,7 @@ function genderPicker(selected,formId){
 }
 function setupPage(){
   return '<div class="frame">'+header('',true)+'<main class="setup"><div class="setup-head"><div>'+
-    '<div class="eyebrow">'+esc(t('slot',{number:state.saveSlot}))+' · '+esc(t('age',{years:n(STARTING_AGE)}))+'</div><h1>'+esc(t('setupTitle'))+'</h1></div>'+button(t('back'),'title')+'</div>'+
+    '<div class="eyebrow">'+esc(t('slot',{number:state.saveSlot}))+' · '+esc(t('age',{years:n(state.startDraft.mode==='education'?15:STARTING_AGE)}))+'</div><h1>'+esc(t('setupTitle'))+'</h1></div>'+button(t('back'),'title')+'</div>'+
     setupStartBody(state.startDraft,lifeUi,state.startBackground)+button(t('startPractice'),'practice')+genderPicker(state.gender,'origin-form')+
     '<h2 class="setup-origin-title">'+esc(t('profileOrigin'))+'</h2><p class="inline-note origin-guide">'+esc(t('originGuide'))+'</p>'+
     '<div class="origin-grid">'+origins.map((origin,i)=>'<button class="origin" data-do="origin" data-val="'+i+'" aria-pressed="'+(i===state.origin)+'">'+
@@ -392,7 +401,9 @@ function dashboardBody(){
   const forecast=sim.monthlyForecast;
   const wellbeing=sim.healthStatus;
   return '<section class="category-panel dashboard-panel">'+profile()+
-    (r.background?'<p>'+esc(provinceName(r.background.provinceId,state.lang)+' → '+workRegionName(r.background,state.lang))+'</p>':'')+
+    (r.background?'<p>'+esc(provinceName(r.background.provinceId,state.lang)+' → '+workRegionName(r.background,state.lang))+
+      ' · '+esc(t('startFamily')+' '+loc(FAMILY_ODDS.find(row=>row.id===r.background.familyId)?.name))+'</p>':'')+
+    (r.education?educationSummary(r.education,lifeUi):'')+
     (!r.gender?button(t('chooseCharacterGender'),'character-gender'):'')+
     metrics([
       [t('cash'),cash(r.cash)],[t('reserve'),cash(sim.reserve)],[t('debt'),cash(sim.debt)],
@@ -529,7 +540,7 @@ function lifeEndPage(){
 function lifeTimelineBody(){
   const family=state.sim?.run.lineage;
   const ancestors=family?.ancestors??[];
-  return timelineBody(lifeUi)+(ancestors.length?'<h3>'+esc(t('ancestors'))+'</h3><div class="life-history">'+ancestors.map(row=>
+  return timelineBody(lifeUi,state.sim?.run.education?.startAge)+(ancestors.length?'<h3>'+esc(t('ancestors'))+'</h3><div class="life-history">'+ancestors.map(row=>
     '<div><span>'+esc(row.name)+'</span><strong>'+esc(t('scoreTitle'))+' '+n(row.score)+'/100</strong></div>').join('')+'</div>':'');
 }
 function careerHistoryBody(){
@@ -914,7 +925,7 @@ function slotsBody(view){
   const command={saveNew:'slot-new',saveLoad:'slot-load',saveExport:'slot-export',saveImport:'slot-import'}[view];
   const mustExist=view==='saveLoad'||view==='saveExport';
   return '<div class="slot-list">'+listSlots().map(({id,run,occupied,archived})=>{
-    const date=run?calendarFor(run.day):null;
+    const date=run?calendarFor(run.day,run.education?.startAge):null;
     const difficulty=run&&difficulties.find(level=>level.id===run.difficultyId);
     return '<button class="slot-card" type="button" data-do="'+command+'" data-val="'+id+'" '+disabled(mustExist&&!run)+'><div class="slot-meta"><span>'+
       esc(t('slot',{number:id}))+'</span>'+(state.sim&&state.saveSlot===id?'<span>'+esc(t('activeSlot'))+'</span>':'')+'</div>'+
@@ -976,7 +987,8 @@ function prologueBody(){
   return '<section class="opening-text"><div class="interview-head">'+playerAvatarMarkup()+'<div><strong>'+esc(r.name)+
     '</strong><small>'+esc(t('age',{years:n(state.sim.age)}))+'</small></div></div>'+
     '<h3>'+esc(loc(parent?lifeStory.successor:scene.title))+'</h3><p>'+
-    esc(parent?loc(lifeStory.successorBody).replace('{parent}',()=>parent.name):sceneLoc(scene.body))+'</p>'+
+    esc(parent?loc(lifeStory.successorBody).replace('{parent}',()=>parent.name):sceneLoc(scene.body)
+      .replace('{funds}',cash(r.cash)).replace('{rent}',cash(state.sim.finances.monthlyRent)))+'</p>'+
     (legacy?'<p class="opening-legacy">'+esc(legacy)+'</p>':'')+
     (parent?'<p class="opening-legacy">'+esc(parent.name)+' · '+esc(t('familyRemaining',{amount:cash(parent.allowance),count:n(parent.remainingPayments)}))+'</p>':'')+
     '<div class="guided-actions">'+button(t('beginStory',{neighbor:loc(districtResident(castGeneration(),'aunt').name)}),'begin-story','primary')+button(t('home'),'title')+'</div></section>';
@@ -1268,11 +1280,10 @@ app.addEventListener('change',e=>{
   const field=e.target.dataset.startField;
   if(field){
     state.startDraft=updateStartDraft(state.startDraft,field,e.target.type==='checkbox'?e.target.checked:e.target.value);
-    if(field==='provinceId'||field==='workRegion'){
-      const provinceId=field==='provinceId'?state.startDraft.provinceId:state.startBackground.provinceId;
-      state.startBackground={...resolveBackground({...state.startDraft,provinceId}),familyId:state.startBackground.familyId};
-    }
-    render();return;
+    if(['provinceId','workRegion','familyId'].includes(field))updateBackground(field);
+    render();
+    if(e.target.id)document.getElementById(e.target.id)?.focus({preventScroll:true});
+    return;
   }
 
   if(e.target.id==='skip-tutorial')state.skipTutorial=e.target.checked;
@@ -1442,14 +1453,16 @@ function handleClick(e){
     state.practice=command==='practice'?createInterviewPractice():applyInterviewPractice(state.practice,command,val);
     show('practice');
   }else if(command==='start-roll'&&state.startDraft.provinceId==='random'){
-    state.startBackground={...resolveBackground(state.startDraft),familyId:state.startBackground.familyId};render();
+    updateBackground('provinceId');render();
+  }else if(command==='family-roll'&&state.startDraft.familyId==='random'){
+    updateBackground('familyId');render();
   }else if(command==='education-back'||command==='education-continue'){
     if(state.page!=='education')return;
     if(command==='education-back'&&state.educationStage===0)state.page='setup';
-    else state.educationStage=Math.min(3,state.educationStage+(command==='education-back'?-1:1));
+    else state.educationStage=Math.min(educationSteps(state.startDraft).length-1,state.educationStage+(command==='education-back'?-1:1));
     render();window.scrollTo(0,0);
   }else if(command==='education-finish'){
-    if(state.page!=='education'||state.educationStage!==3)return;
+    if(state.page!=='education'||state.educationStage!==educationSteps(state.startDraft).length-1)return;
     if(hasOccupiedSlot(state.saveSlot))show('confirm');else begin();
   }else if(command==='lang'){
     state.lang=val;pref('lang',val);state.dialogue='';state.notice='';

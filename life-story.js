@@ -1,9 +1,9 @@
 export const lifeStory = {
   started: ['วันแรกในย่าน', 'First Day in Bang Rak', '挽叻的第一天'],
   startedBody: [
-    'อายุ 21 ปี พร้อมเงินตั้งตัว ฿10,000 เดือนแรกคือเวลาลองทางของตัวเอง แล้วค่อยวางแผนชีวิตไปทีละเดือน',
-    'At 21, you start with ฿10,000 to get settled. Use your first month to find a direction, then build your life one month at a time.',
-    '21 岁的你带着 ฿10,000 安顿下来。先用第一个月找到方向，再逐月规划生活。',
+    'อายุ {age} ปี พร้อมเงินตั้งตัว {funds} เดือนแรกคือเวลาลองทางของตัวเอง แล้วค่อยวางแผนชีวิตไปทีละเดือน',
+    'At {age}, you start with {funds} to get settled. Use your first month to find a direction, then build your life one month at a time.',
+    '{age} 岁的你带着 {funds} 安顿下来。先用第一个月找到方向，再逐月规划生活。',
   ],
   at39: ['โต๊ะเพิ่มอีกหนึ่งที่', 'One More Place at the Table', '餐桌旁多一副碗筷'],
   at39Body: [

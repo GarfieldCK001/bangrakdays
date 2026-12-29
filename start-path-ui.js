@@ -1,5 +1,5 @@
 import { PROVINCES, FAMILY_ODDS, economyFor } from './birth-regions.js';
-import { EDUCATION_SCHOOLS, EDUCATION_COLLEGES, EDUCATION_FIELDS, educationQuote } from './education-path.js';
+import { EDUCATION_SCHOOLS, EDUCATION_COLLEGES, EDUCATION_FIELDS, TRANSFERS, MASTER, DOCTOR, studyRoute, educationQuote } from './education-path.js';
 import { careerCatalog } from './catalogs.js';
 import { INTERVIEWS } from './interview-content.js';
 
@@ -8,7 +8,7 @@ export const startPathLabels = {
   startModeBasic: ['เริ่มทำงาน อายุ 21', 'Start at 21', '21 岁开始工作'],
   startModeBasicNote: ['เข้าสู่ชีวิตการทำงานทันที ค่าเริ่มต้นคือบางรัก กรุงเทพฯ', 'Go straight into working life. The default location is Bang Rak, Bangkok.', '直接进入职场，默认地点为曼谷挽叻。'],
   startModeEducation: ['เส้นทางเรียนต่อ อายุ 15', 'Education path from age 15', '15 岁升学路线'],
-  startModeEducationNote: ['ตัดสินใจเรื่องโรงเรียน วุฒิ และทุนเรียน แล้วเริ่มทำงานเมื่ออายุ 21', 'Choose a school, a qualification, and how to pay. Start working at 21.', '选择学校、学历和学费筹措方式，21 岁进入职场。'],
+  startModeEducationNote: ['เลือกโรงเรียนและสาขา เริ่มงานหลัง ปวส. หรือเรียนต่อได้ถึงปริญญาเอก', 'Choose a school and field. Start work after a diploma or study up to a doctorate.', '选择学校和专业。可在取得高级职业文凭后工作，也可继续攻读至博士。'],
   startBirth: ['จังหวัดเกิด', 'Birth province', '出生府份'],
   startRandomBirth: ['สุ่มจาก 77 จังหวัด', 'Random among 77 provinces', '从 77 个府级行政区中随机'],
   startRerollBirth: ['สุ่มจังหวัดอีกครั้ง', 'Roll birthplace again', '重新随机出生地'],
@@ -16,10 +16,12 @@ export const startPathLabels = {
   startBangkok: ['กรุงเทพฯ', 'Bangkok', '曼谷'],
   startHomeProvince: ['จังหวัดเกิด', 'Birth province', '出生府份'],
   startFamily: ['ฐานะครอบครัว', 'Family circumstances', '家庭经济状况'],
-  startFamilyOdds: ['ระบบสุ่มฐานะเมื่อเริ่มชีวิตใหม่', 'Family circumstances are drawn for each new life.', '开始新人生时随机确定家庭经济状况。'],
+  startFamilyRandom: ['สุ่มฐานะ', 'Random', '随机家境'],
+  startFamilyReroll: ['สุ่มฐานะอีกครั้ง', 'Roll again', '重新随机家境'],
+  startFamilyEffect: ['ฐานะมีผลต่อเงินตั้งต้น เงินช่วยค่าเรียน และทุนการศึกษา', 'Your choice affects starting funds, family contributions and scholarships.', '家境会影响启动资金、家庭助学金及奖学金。'],
   startCash: ['ทุนตั้งต้น', 'Starting funds', '启动资金'],
   startChance: ['{name} {percent}%', '{name} {percent}%', '{name} {percent}%'],
-  startResolved: ['จังหวัดเกิด {province} · ครอบครัว{family}', 'Born in {province} · {family} family', '出生地 {province} · 家庭状况 {family}'],
+  startResolved: ['เกิดที่{province} · ฐานะ{family}', 'Born in {province} · {family}', '出生地 {province} · 家境 {family}'],
   startAreaBangkok: ['ฐานเงินเดือนและค่าครองชีพ 100% ในเกม', '100% base wages and living costs.', '游戏中工资和生活费基准为 100%。'],
   startAreaProvince: ['เงินเดือน {wage}% · ค่าครองชีพ {living}% ของกรุงเทพฯ', 'Wages {wage}% · Living costs {living}% of Bangkok.', '工资为曼谷的 {wage}% · 生活费为 {living}%。'],
   educationTitle: ['เส้นทางเรียนต่อ', 'Education path', '升学路线'],
@@ -31,6 +33,17 @@ export const startPathLabels = {
   educationCollegeCopy: ['เลือกวุฒิกับสาขาตามงานที่สนใจ สาขาที่ตรงกันเพิ่มคะแนนสัมภาษณ์ตอนเริ่มทำงาน', 'Pick a qualification and subject that suit your goals. A related field adds interview points when you start working.', '根据职业目标选择学历和专业。专业匹配时，入职面试可以获得加分。'],
   educationField: ['สาขาที่เรียน', 'Field of study', '所学专业'],
   educationMatchedJobs: ['อาชีพที่ตรงสาขา', 'Related jobs', '匹配岗位'],
+  educationTransfer: ['จบ ปวส. แล้ว ไปทางไหนดี', 'What comes after your diploma?', '取得高级职业文凭后怎么选？'],
+  educationTransferCopy: ['เริ่มงานหลังฝึกงาน หรือเทียบโอนหน่วยกิตไปเรียนปริญญาตรีในสาขาเดิม', 'Start work after your internship or transfer credits toward a bachelor’s in your field.', '实习结束后可就业，也可转学分攻读同专业本科。'],
+  educationMaster: ['จบปริญญาตรีแล้ว เรียนต่อไหม', 'What comes after your bachelor’s?', '本科毕业后继续深造吗？'],
+  educationMasterCopy: ['เริ่มหางานได้เลย หรือทำโครงงานเฉพาะทางระดับปริญญาโทเพื่อเพิ่มทักษะและเปิดทางไปปริญญาเอก', 'Enter the job market or complete a specialist master’s project and unlock doctoral study.', '可以直接就业，或攻读硕士，通过专业项目提升技能并解锁博士课程。'],
+  educationDoctor: ['จบปริญญาโทแล้ว สนใจทำวิจัยไหม', 'Ready for doctoral research?', '硕士毕业后想继续做研究吗？'],
+  educationDoctorCopy: ['เลือกใช้วุฒิโทสมัครงาน หรือใช้เวลาอีก 3 ปีทำวิจัยในสาขาเดิม เกษียณตอนอายุ 50 ปีทั้งสองทาง', 'Start work or spend three years researching your field. Both paths retire at 50.', '现在工作，或继续在同一专业研究三年。两条路线都在 50 岁退休。'],
+  educationStop: ['เริ่มงานด้วยวุฒินี้', 'Work with this qualification', '以当前学历就业'],
+  educationInternship: ['ฝึกงาน 1 ปี เริ่มงานอายุ 21 โดยไม่มีค่าเรียนเพิ่ม', 'Intern for one year, then start work at 21 with no extra tuition.', '实习一年后于 21 岁就业，无需额外学费。'],
+  educationNoExtra: ['ไม่เสียค่าเรียนเพิ่ม', 'No extra tuition', '无需额外学费'],
+  educationExtra: ['อีก {years} ปี · +{cost} · ทักษะ +{skill} · ความน่าเชื่อถือ +{rep}', '{years} more years · +{cost} · Skill +{skill} · Reputation +{rep}', '再读 {years} 年 · +{cost} · 技能 +{skill} · 声望 +{rep}'],
+  educationWorkAge: ['อายุเริ่มงาน', 'Age at first job', '就业年龄'],
   educationFunding: ['จัดค่าเรียนหลังตอบรับ', 'Arrange funding after enrollment', '入学后安排学费'],
   educationFundingCopy: ['เมื่อมีที่เรียนแล้ว คุณสามารถยื่นกู้เพื่อจ่ายค่าเรียนส่วนที่ยังขาด หรือรับงานพิเศษระหว่างเรียนเพื่อเก็บเงินจ่ายได้', 'Once enrolled, apply for a loan for eligible tuition or cover the gap with part-time work while you study.', '确认入学后，可申请贷款支付符合条件的学费，也可以在读书期间做兼职补足。'],
   educationLoanOption: ['ยื่นกู้ค่าเรียนหลังตอบรับเข้าเรียน', 'Apply for a student loan after enrollment', '入学后申请助学贷款'],
@@ -39,7 +52,7 @@ export const startPathLabels = {
   educationLoanYears: ['ระยะผ่อนหลังเริ่มทำงาน', 'Repayment term after entering work', '工作后的还款期限'],
   educationYearsValue: ['{years} ปี', '{years} years', '{years} 年'],
   educationLoanCopy: ['เงินกู้ใช้จ่ายค่าเรียน ทักษะและคะแนนสัมภาษณ์ได้จากเส้นทางที่เรียน', 'The loan pays for education. Skills and interview points come from what you study.', '贷款用于学费。技能和面试加分来自所学路线。'],
-  educationReview: ['เรียนจบ อายุ 21', 'Graduation at 21', '21 岁毕业'],
+  educationReview: ['เรียนจบแล้ว', 'Graduation', '毕业'],
   educationReviewCopy: ['ดูสิ่งที่ได้จากการเรียนและยอดที่ต้องชำระก่อนเริ่มชีวิตการทำงาน', 'Review what you earned and owe before starting working life.', '开始工作前，确认升学获得的能力和应还债务。'],
   educationTuition: ['ค่าเรียนรวมในเกม', 'Total tuition in-game', '游戏内学费总额'],
   educationFamilyPaid: ['ครอบครัวช่วยจ่ายค่าเรียน', 'Family tuition support', '家庭学费资助'],
@@ -50,7 +63,7 @@ export const startPathLabels = {
   educationSkill: ['ทักษะเริ่มต้นเพิ่ม', 'Extra starting skill', '起始技能加成'],
   educationPortfolio: ['ความน่าเชื่อถือเริ่มต้นเพิ่ม', 'Extra starting reputation', '起始声望加成'],
   educationMatch: ['เพิ่มสัมภาษณ์งานตรงสาขา', 'Related interview bonus', '匹配面试加分'],
-  educationMatchValue: ['+{points} คะแนน · {percent}% ของคะแนนเต็ม', '+{points} points · {percent}% of the maximum score', '+{points} 分 · 占满分的 {percent}%'],
+  educationMatchValue: ['+{points} คะแนน · {percent}% ของคะแนนเต็ม', '+{points} point · {percent}% of the maximum score', '+{points} 分 · 占满分的 {percent}%'],
   educationPortfolioTradeoff: ['งานพิเศษใช้เวลาเตรียมผลงานไป {points} คะแนน', 'Part-time work costs {points} point(s) of portfolio preparation.', '兼职占用了准备作品的时间，作品加成减少 {points} 分。'],
   educationNext: ['ไปต่อ', 'Continue', '继续'],
   educationEnroll: ['ตอบรับเข้าเรียน', 'Accept the offer', '确认入学'],
@@ -96,11 +109,13 @@ function cardFields(name, items, selected, ui) {
 export function createStartDraft() {
   return {
     mode: 'basic',
+    familyId: 'random',
     provinceId: 'bangkok',
     workRegion: 'bangkok',
     schoolId: EDUCATION_SCHOOLS[0].id,
     collegeId: EDUCATION_COLLEGES[0].id,
     fieldId: EDUCATION_FIELDS[0].id,
+    transferId: 'none', masterId: 'none', doctorId: 'none',
     loanEnabled: false,
     loanYears: 5,
   };
@@ -108,6 +123,9 @@ export function createStartDraft() {
 
 export function updateStartDraft(draft, field, value) {
   switch (field) {
+    case 'familyId':
+      if (value !== 'random' && !FAMILY_ODDS.some(row => row.id === value)) return draft;
+      return { ...draft, familyId: value };
     case 'mode':
       return ['basic', 'education'].includes(value) ? { ...draft, mode: value } : draft;
     case 'provinceId':
@@ -119,7 +137,17 @@ export function updateStartDraft(draft, field, value) {
     case 'schoolId':
       return EDUCATION_SCHOOLS.some(row => row.id === value) ? { ...draft, schoolId: value } : draft;
     case 'collegeId':
-      return EDUCATION_COLLEGES.some(row => row.id === value) ? { ...draft, collegeId: value } : draft;
+      if (value === draft.collegeId || !EDUCATION_COLLEGES.some(row => row.id === value)) return draft;
+      return { ...draft, collegeId: value, transferId: 'none', masterId: 'none', doctorId: 'none' };
+    case 'transferId':
+      if (!studyRoute(draft).diploma || (value !== 'none' && !TRANSFERS.some(row => row.id === value))) return draft;
+      return { ...draft, transferId: value, masterId: 'none', doctorId: 'none' };
+    case 'masterId':
+      if (!studyRoute(draft).bachelor || !['none', MASTER.id].includes(value)) return draft;
+      return { ...draft, masterId: value, doctorId: 'none' };
+    case 'doctorId':
+      if (!studyRoute(draft).master || !['none', DOCTOR.id].includes(value)) return draft;
+      return { ...draft, doctorId: value };
     case 'fieldId':
       return EDUCATION_FIELDS.some(row => row.id === value) ? { ...draft, fieldId: value } : draft;
     case 'loanEnabled':
@@ -147,7 +175,12 @@ export function setupStartBody(draft, ui, background = null) {
   if (draft.provinceId !== 'bangkok') workChoices.push(['province', t('startHomeProvince')]);
   const actualProvince = PROVINCES.find(row => row.id === background?.provinceId);
   const family = FAMILY_ODDS.find(row => row.id === background?.familyId);
-  const chances = FAMILY_ODDS.map(row => '<li>' + esc(t('startChance', { name: loc(row.name), percent: n(row.chance) })) + '</li>').join('');
+  const randomFamily = draft.familyId === 'random';
+  const familyCards = FAMILY_ODDS.map(row => ({
+    id: row.id,
+    title: randomFamily ? t('startChance', { name: loc(row.name), percent: n(row.chance) }) : loc(row.name),
+    note: cash(row.cash),
+  }));
   return '<section class="start-path-panel" aria-labelledby="start-mode-heading"><fieldset class="start-path-fieldset"><legend id="start-mode-heading">' +
     esc(t('startMode')) + '</legend>' + cardFields('mode', [
       { id: 'basic', title: t('startModeBasic'), note: t('startModeBasicNote') },
@@ -160,20 +193,32 @@ export function setupStartBody(draft, ui, background = null) {
     ], draft.provinceId, ui) +
     selectField('workRegion', t('startWork'), workChoices, draft.workRegion, ui) + '</div>' +
     '<p class="start-path-note">' + esc(areaNote(background, draft, ui)) + '</p>' +
-    '<div class="start-path-status"><div><strong>' + esc(t('startFamily')) +
-    '</strong><p class="start-path-note">' + esc(t('startFamilyOdds')) + '</p><ul class="start-path-chips">' + chances + '</ul></div>' +
+    (draft.provinceId === 'random' ? button(t('startRerollBirth'), 'start-roll') : '') +
+    '<fieldset class="start-path-fieldset family-picker"><legend>' + esc(t('startFamily')) + '</legend>' +
+    cardFields('familyId', [{ id: 'random', title: t('startFamilyRandom') }, ...familyCards], draft.familyId, ui) +
+    '</fieldset>' +
+    (draft.mode === 'education' ? '<p class="start-path-note">' + esc(t('startFamilyEffect')) + '</p>' : '') +
+    '<div class="start-path-status">' +
     (actualProvince && family ? '<div class="start-path-preview" aria-live="polite"><strong>' +
       esc(t('startResolved', { province: loc(actualProvince.name), family: loc(family.name) })) +
       '</strong><small>' + esc(t('startCash')) + ' ' + esc(cash(family.cash)) + '</small></div>' : '') +
-    (draft.provinceId === 'random' ? button(t('startRerollBirth'), 'start-roll') : '') + '</div></section>';
+    (randomFamily ? button(t('startFamilyReroll'), 'family-roll') : '') + '</div></section>';
 }
 
-const educationStages = [
-  { age: 15, title: 'educationSecondary', copy: 'educationSecondaryCopy' },
-  { age: 18, title: 'educationCollege', copy: 'educationCollegeCopy' },
-  { age: 18, title: 'educationFunding', copy: 'educationFundingCopy' },
-  { age: 21, title: 'educationReview', copy: 'educationReviewCopy' },
-];
+export function educationSteps(draft) {
+  const route = studyRoute(draft);
+  const steps = [{ age: 15, title: 'educationSecondary' }, { age: 18, title: 'educationCollege' }];
+  if (route.diploma) steps.push({ age: 20, title: 'educationTransfer', field: 'transferId', options: TRANSFERS });
+  if (route.bachelor) steps.push({ age: route.bachelorAge, title: 'educationMaster', field: 'masterId', options: [MASTER] });
+  if (route.master) steps.push({ age: route.bachelorAge + MASTER.years, title: 'educationDoctor', field: 'doctorId', options: [DOCTOR] });
+  return [...steps, { age: route.startAge, title: 'educationFunding' }, { age: route.startAge, title: 'educationReview' }];
+}
+
+export function educationSummary(quote, { loc, esc }) {
+  const route = studyRoute(quote).courses.map(row => loc(row.name)).join(' → ');
+  const field = EDUCATION_FIELDS.find(row => row.id === quote.fieldId);
+  return '<p class="start-path-note"><strong>' + esc(route) + '</strong> · ' + esc(loc(field.name)) + '</p>';
+}
 
 function educationOptions(rows, ui) {
   return rows.map(row => ({
@@ -195,6 +240,8 @@ function educationFacts(quote, ui, showResults) {
   const { totalCost, familySupport, scholarship, ownCost, principal, monthlyPayment, skillBonus, portfolioBonus, matchBonus } = quote;
   const matchPercent = Math.round(matchBonus / 6 * 1000) / 10;
   const rows = [
+    ['educationWorkAge', t('educationYearsValue', { years: n(quote.startAge) })],
+    ['startCash', cash(FAMILY_ODDS.find(row => row.id === quote.familyId).cash)],
     ['educationTuition', cash(totalCost)],
     ['educationFamilyPaid', cash(familySupport)],
     ...(scholarship ? [['educationScholarship', cash(scholarship)]] : []),
@@ -214,8 +261,10 @@ function educationFacts(quote, ui, showResults) {
 
 export function educationPathBody(draft, background, stage, ui) {
   const { t, esc, loc, n, cash, button } = ui;
+  const educationStages = educationSteps(draft);
   const step = educationStages[stage] ?? educationStages[0];
   const quote = educationQuote({ ...draft, familyId: background?.familyId });
+  const review = step.title === 'educationReview';
   const field = EDUCATION_FIELDS.find(row => row.id === draft.fieldId);
   const loanAvailable = quote.eligibleLoan > 0;
   const funding = '<div class="start-path-subpanel">' +
@@ -236,19 +285,29 @@ export function educationPathBody(draft, background, stage, ui) {
       cardFields('collegeId', educationOptions(EDUCATION_COLLEGES, ui), draft.collegeId, ui) + '</fieldset>' +
       selectField('fieldId', t('educationField'), EDUCATION_FIELDS.map(row => [row.id, loc(row.name)]), draft.fieldId, ui) +
       fieldJobs(field, ui);
+  } else if (step.field) {
+    const choices = [{ id: 'none', title: t('educationStop'), note: t(step.field === 'transferId' ? 'educationInternship' : 'educationNoExtra') },
+      ...step.options.map(row => ({
+        id: row.id, title: loc(row.name),
+        note: t('educationExtra', { years: n(row.years), cost: cash(row.cost), skill: n(row.skill), rep: n(row.portfolio) }),
+      }))];
+    body = cardFields(step.field, choices, draft[step.field], ui) +
+      '<div class="start-path-subpanel" aria-live="polite">' + educationSummary(quote, ui) +
+      '<strong>' + esc(t('educationTuition') + ' ' + cash(quote.totalCost) + ' · ' +
+        t('educationWorkAge') + ' ' + n(quote.startAge)) + '</strong></div>';
   } else {
-    body = (stage === 2 ? funding : fieldJobs(field, ui)) + educationFacts(quote, ui, stage === 3) +
+    body = educationSummary(quote, ui) + (review ? fieldJobs(field, ui) : funding) + educationFacts(quote, ui, review) +
       (quote.opportunityCost ? '<p class="start-path-note">' +
         esc(t('educationPortfolioTradeoff', { points: n(quote.opportunityCost) })) + '</p>' : '');
   }
-  const nextLabel = stage === 3 ? 'educationFinish' : stage === 1 ? 'educationEnroll' : 'educationNext';
+  const nextLabel = review ? 'educationFinish' : 'educationNext';
   return '<section class="start-path-panel start-path-education" aria-labelledby="education-step-heading">' +
     '<p class="eyebrow" aria-live="polite">' + esc(t('educationProgress', { step: n(stage + 1), total: n(educationStages.length), age: n(step.age) })) + '</p>' +
     '<progress class="start-path-progress" max="' + educationStages.length + '" value="' + (stage + 1) +
     '" aria-label="' + esc(t('educationTitle')) + '"></progress><h2 id="education-step-heading" tabindex="-1">' + esc(t(step.title)) +
-    '</h2><p class="start-path-note">' + esc(t(step.copy)) + '</p>' + body +
+    '</h2><p class="start-path-note">' + esc(t(step.title + 'Copy')) + '</p>' + body +
     '<div class="start-path-actions">' + button(t('back'), 'education-back') +
-    button(t(nextLabel), stage === 3 ? 'education-finish' : 'education-continue', 'primary') +
+    button(t(nextLabel), review ? 'education-finish' : 'education-continue', 'primary') +
     '</div></section>';
 }
 

@@ -18,9 +18,9 @@ export const PROLOGUES = {
   borrower: {
     title: ['สมุดบัญชีเล่มแรก','Your first ledger','第一本账本'],
     body: [
-      'ข้อความจากพี่สาวมาถึงก่อนรถขนของเลี้ยวเข้าซอย “ค่อย ๆ ตั้งตัว อย่าลืมหาอะไรกิน” คุณเปิดสมุดบัญชีที่เธอให้เป็นของขวัญวันเรียนจบ แล้วจดเงิน ฿10,000 ที่พ่อแม่ฝากมา\n\nบรรทัดถัดไปเขียนว่าค่าเช่าห้องพัดลมเดือนละ ฿2,500 เช้านี้ต้องลงไปพบ{cast_aunt}ที่ร้านอรุณก่อน',
-      'Your sister texts before the moving truck turns into the soi. “Take it one day at a time. Remember to eat.” In your graduation-gift ledger you write down the ฿10,000 from your parents.\n\nThe next line is ฿2,500 a month for the fan room. This morning, {cast_aunt} is waiting at Arun’s.',
-      '搬家车拐进小巷前，姐姐发来消息：“慢慢安顿，记得吃饭。”你翻开她送的毕业礼物账本，记下父母给的 ฿10,000。\n\n下一行是风扇房月租 ฿2,500。今天早上，{cast_aunt}在阿伦小店等你。',
+      'ข้อความจากพี่สาวมาถึงก่อนรถขนของเลี้ยวเข้าซอย “ค่อย ๆ ตั้งตัว อย่าลืมหาอะไรกิน” คุณเปิดสมุดบัญชีที่เธอให้เป็นของขวัญวันเรียนจบ แล้วจดเงิน {funds} ที่พ่อแม่ฝากมา\n\nบรรทัดถัดไปเขียนว่าค่าเช่าห้องพัดลมเดือนละ {rent} เช้านี้ต้องลงไปพบ{cast_aunt}ที่ร้านอรุณก่อน',
+      'Your sister texts before the moving truck turns into the soi. “Take it one day at a time. Remember to eat.” In your graduation-gift ledger you write down the {funds} from your parents.\n\nThe next line is {rent} a month for the fan room. This morning, {cast_aunt} is waiting at Arun’s.',
+      '搬家车拐进小巷前，姐姐发来消息：“慢慢安顿，记得吃饭。”你翻开她送的毕业礼物账本，记下父母给的 {funds}。\n\n下一行是风扇房月租 {rent}。今天早上，{cast_aunt}在阿伦小店等你。',
     ],
   },
 };

@@ -10,7 +10,6 @@ const monthIndex = calendar => (calendar.year - 1) * MONTHS_PER_YEAR + calendar.
 const waitForPaint = () => new Promise(resolve => setTimeout(resolve, 0));
 const CARD_REMINDER_DAYS = 2;
 const PAINT_INTERVAL_MS = 24;
-const RETIREMENT_MONTH = (RETIREMENT_AGE - STARTING_AGE) * MONTHS_PER_YEAR;
 
 function cardDueSoon(finance, day) {
   return finance.creditMinimum > 0
@@ -49,7 +48,8 @@ function bookAndFinish(clock, sim, action, lang) {
 export async function runMonthPlan(sim, { plan, months, lang = 'th', signal, onProgress = () => {} }) {
   const activeDay = sim.run.day;
   const start = monthIndex(sim.calendar);
-  const target = months === PLAN_UNTIL_RETIREMENT ? RETIREMENT_MONTH : start + months;
+  const retirementMonth = (RETIREMENT_AGE - (sim.run.education?.startAge ?? STARTING_AGE)) * MONTHS_PER_YEAR;
+  const target = months === PLAN_UNTIL_RETIREMENT ? retirementMonth : start + months;
   const openingPromotion = Boolean(sim.promotionReady);
   let nextPaint = performance.now() + PAINT_INTERVAL_MS;
   const clock = new GameClock();
