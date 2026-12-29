@@ -54,7 +54,7 @@ const state={
   reduced:readPref('reduced',matchMedia('(prefers-reduced-motion: reduce)').matches?'on':'off')==='on',
   dialogue:'', notice:'', world:null, worldMode:null, difficulty:'standard',
   saveSlot:1, speed:initialRate, resumeSpeed:initialRate, clockHeld:false, location:'home', worldTick:'', lastCheckpoint:0, importSlot:null,
-  interviewId:'', interviewMessage:'', staffId:'', staffNotice:'', legacySlot:null, suggestedLegacy:null,
+  interviewId:'', interviewRank:null, interviewMessage:'', staffId:'', staffNotice:'', legacySlot:null, suggestedLegacy:null,
   skipTutorial:readPref('tutorialComplete','off')==='on', helpId:'start', tutorialIndex:0,
   lastSaveState:'', finance:financeSetup(), startDraft:createStartDraft(), startBackground:null, educationStage:0, practice:createInterviewPractice(),
   homeNotice:'', petDraft:'',
@@ -404,6 +404,7 @@ function dashboardBody(){
     (r.background?'<p>'+esc(provinceName(r.background.provinceId,state.lang)+' → '+workRegionName(r.background,state.lang))+
       ' · '+esc(t('startFamily')+' '+loc(FAMILY_ODDS.find(row=>row.id===r.background.familyId)?.name))+'</p>':'')+
     (r.education?educationSummary(r.education,lifeUi):'')+
+    (sim.job?payBreakdown(sim.payQuote(sim.job,r.workLevel)):'')+
     (!r.gender?button(t('chooseCharacterGender'),'character-gender'):'')+
     metrics([
       [t('cash'),cash(r.cash)],[t('reserve'),cash(sim.reserve)],[t('debt'),cash(sim.debt)],
@@ -435,7 +436,7 @@ function sceneOptions(sim){
   let location=state.location;
   let sceneId;
   let level;
-  if(jobIds.has(target)){location='job';sceneId=target;level=1;}
+  if(jobIds.has(target)){location='job';sceneId=target;level=run.interviews[target]?.rank??state.interviewRank??1;}
   if(businessIds.has(target)){location='business';sceneId=target;level=1;}
   const conditions=sim.conditions??{};
   return {location,sceneId,level,hour:nowHour(run),weather:conditions.weather??'clear',blackout:Boolean(conditions.blackout)};
@@ -933,19 +934,48 @@ function slotsBody(view){
       ' · '+esc(t('age',{years:n(date.age)}))+' · '+cash(run.cash)+(archived?' · '+esc(t('archived')):'')+(difficulty?' · '+esc(loc(difficulty.title)):'')+'</span>':'')+'</button>';
   }).join('')+'</div>';
 }
+function degreePremium(pay){
+  return pay.percent?t(pay.related?'roleRelated':'roleOther',{percent:n(pay.percent)}):'';
+}
+function payBreakdown(pay){
+  return '<div class="role-pay"><strong>'+esc(t('roleMonth',{money:cash(pay.monthlyGross)}))+
+    '</strong><small>'+esc(t('rolePay',{gross:cash(pay.gross),cost:cash(pay.commute),net:cash(pay.net)}))+'</small>'+
+    (pay.percent?'<small>'+esc(degreePremium(pay))+'</small>':'')+'</div>';
+}
+function rankPanel(view,row){
+  const pay=view.pay;
+  if(!pay)return '';
+  const level=rank=>t('level',{level:n(rank)})+' · '+loc(row.titles[rank-1]);
+  if(view.state==='in-progress')return '<p class="inline-note">'+esc(level(view.rank))+'</p>';
+  const selector=view.canSelectRank?'<div class="role-options" role="group" aria-label="'+esc(t('roleChoices'))+'">'+
+    [1,2].map(rank=>{
+      const quote=state.sim.payQuote(row,rank);
+      return '<button type="button" class="btn '+(rank===view.rank?'primary':'secondary')+
+        '" data-do="interview-rank" data-val="'+rank+'" aria-pressed="'+(rank===view.rank)+'" '+
+        disabled(rank===2&&!pay.seniorEligible)+'><small>'+esc(t('level',{level:n(rank)}))+
+        '</small><strong>'+esc(loc(row.titles[rank-1]))+'</strong><small>'+esc(t('salaryNet',{money:cash(quote.net)}))+
+        '</small></button>';
+    }).join('')+'</div>':'<strong>'+esc(level(view.rank))+'</strong>';
+  const lock=view.canSelectRank&&!pay.seniorEligible?'<small class="role-lock">'+
+    esc(t(pay.requiredShifts?'roleNeeds':'roleSkill',{skill:n(pay.requiredSkill),shifts:n(pay.requiredShifts),currentSkill:n(state.sim.run.skill),done:n(state.sim.run.shifts)}))+'</small>':'';
+  return selector+lock+payBreakdown(pay)+(view.canSelectRank?'<small>'+esc(t('rolePass',{
+    score:n(view.nextPassScore),max:n(view.scoreMax)}))+'</small>':'');
+}
 function catalogBody(view){
   const isJob=view==='jobBoard',sim=state.sim;
   const current=isJob?sim.run.jobId:sim.run.businessId;
   const level=isJob?sim.run.workLevel:sim.run.businessLevel;
   return '<p class="inline-note">'+esc(t(view+'Hint'))+'</p><div class="dialog-actions catalog-list">'+(isJob?careerCatalog:businessCatalog).map(row=>{
     if(row.id===current)return '<div class="catalog-current"><strong>'+esc(loc(row.place??row.title))+'</strong><small>'+esc(t(isJob?'currentJob':'currentBusiness'))+
-      ' · '+esc(t('level',{level}))+'</small><small>'+esc(loc(row.titles[level-1]))+'</small></div>';
+      ' · '+esc(t('level',{level}))+'</small><small>'+esc(loc(row.titles[level-1]))+'</small>'+(isJob?'<small>'+esc(t('salaryNet',{money:cash(sim.payQuote(row,level).net)}))+'</small>':'')+'</div>';
     const interview=sim.interviewView(row.id,state.lang);
     const kpi=isJob?sim.careerKpi(row.id,state.lang):null;
     const status=interview?.state;
     const label=status==='in-progress'?'interviewResume':status==='passed'?'interviewPass':status==='failed'?'interviewFail':'interviewOpen';
     return '<button type="button" class="catalog-card" data-do="interview" data-val="'+row.id+'"><strong>'+esc(loc(row.place??row.title))+
-      '</strong>'+(isJob?'<span class="catalog-role">'+esc(loc(row.titles[0]))+' · '+esc(t('salaryNet',{money:cash(sim.shiftWage(row,1)-sim.shiftCommute)}))+'</span>':
+      '</strong>'+(isJob?'<span class="catalog-role">'+esc(t('level',{level:n(interview.rank)}))+' · '+esc(interview.title)+'</span>'+
+      '<span class="catalog-salary">'+esc(t('salaryNet',{money:cash(interview.pay.net)}))+'</span>'+
+      (interview.pay.percent?'<small>'+esc(degreePremium(interview.pay))+'</small>':''):
       '<span class="catalog-role">'+esc(t('interviewInvestment',{money:cash(row.cost)}))+' · '+
       esc(t('operatingFloat',{money:cash(businessCapitalTarget(row.cost,row,1,sim.difficulty.bills))}))+'</span>'+
       '<span>'+esc(t('overheadWeekly',{money:cash(businessWeeklyOverhead(row,1,sim.difficulty.bills))}))+' · '+
@@ -968,7 +998,8 @@ function interviewPanel(view){
     t,esc,n,cash,button,avatar, location:loc(row.place??row.title), back:isJob?'jobBoard':'businessBoard',
     retryDate, action, reason:action?availability(action):view.blockedReason||t('unavailable'),
     duration:action?actionMinutes(action.id,action.slotCost):0, message:state.interviewMessage,
-    kpi:isJob?kpiPanel(state.sim.careerKpi(view.id,state.lang,true),true):''
+    offer:isJob?rankPanel(view,row):'',
+    kpi:isJob?kpiPanel(state.sim.careerKpi(view.id,state.lang,true,view.rank),true):''
   });
 }
 function recapBody(){
@@ -1187,8 +1218,9 @@ function show(view){
   }
   if(view==='jobBoard'||view==='businessBoard')body=catalogBody(view);
   if(view==='interview'){
-    const meeting=state.sim?.interviewView(state.interviewId,state.lang);
+    const meeting=state.sim?.interviewView(state.interviewId,state.lang,state.interviewRank);
     if(!meeting)return;
+    state.interviewRank=meeting.rank;
     title=t(jobIds.has(meeting.id)?'jobInterview':'businessInterview');
     body=interviewPanel(meeting);
   }
@@ -1553,11 +1585,16 @@ function handleClick(e){
     sim.checkpoint();refreshSaveAlert();
   }else if(command==='interview'){
     state.interviewId=val;
+    state.interviewRank=null;
+    state.interviewMessage='';
+    show('interview');
+  }else if(command==='interview-rank'){
+    state.interviewRank=Number(val);
     state.interviewMessage='';
     show('interview');
   }else if(command==='interview-start'||command==='interview-answer'){
     const started=command==='interview-start';
-    const result=started?sim.startInterview(state.interviewId,state.lang):sim.answerInterview(state.interviewId,Number(val),state.lang);
+    const result=started?sim.startInterview(state.interviewId,state.lang,state.interviewRank):sim.answerInterview(state.interviewId,Number(val),state.lang);
     state.interviewMessage=result.ok?'':result.message;
     if(!result.ok||result.view?.state==='failed')sound('warning');
     if(result.view?.state==='passed')sound('success');

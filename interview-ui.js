@@ -5,7 +5,7 @@ export function interviewMarkup(view, ui) {
   const passed = view.state === 'passed';
   const failed = view.state === 'failed';
   const inProgress = view.state === 'in-progress';
-  const role = '<div class="interview-head">'+avatar+'<div><strong>'+esc(view.interviewer)+'</strong><small>'+esc(location)+'</small></div></div>';
+  const role = '<div class="interview-head">'+avatar+'<div><strong>'+esc(view.interviewer)+'</strong><small>'+esc(location)+'</small></div></div>'+(ui.offer??'');
   const backButton = button(t('interviewReturn'), back);
   const hiring = view.hiring ? '<aside class="interview-advice"><h3>'+esc(view.hiring.label)+'</h3><p>'+
     esc(view.hiring.detail)+'</p><small>'+esc(view.hiring.outcome||view.hiring.bonus)+'</small></aside>' : '';

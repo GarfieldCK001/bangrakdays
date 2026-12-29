@@ -183,9 +183,9 @@ export const HELP = [
       {
         title: text('สมัครและเข้ากะ', 'Apply and work a shift', '申请职位并上班'),
         body: text(
-          'เปิดแท็บงานและเลือกอาชีพ ดูเวลา ค่าแรง ทักษะที่ต้องมี และข้อแนะนำเตรียมตัว สัมภาษณ์ผ่านแล้วให้ยืนยันรับงาน เมื่อมีตำแหน่งจึงกดเข้ากะเพื่อรับเงินค่าจ้างหลังทำเสร็จ',
-          'Open Work and browse careers. Check duration, pay, required skill and preparation tips. After passing the interview, confirm the application. Once hired, complete shifts to earn wages.',
-          '打开工作页并浏览职业，注意用时、薪资、所需技能和准备建议。通过面试后确认入职。成功受聘后完成班次即可领取工资。',
+          'เลือกบริษัทแล้วเทียบค่าจ้างและ KPI ของสองตำแหน่ง งานตรงสายเพิ่มค่าจ้างตามวุฒิ ปวส. 5% ตรี 12% โท 25% เอก 40% งานต่างสายเพิ่ม 2/4/6/8% ตามลำดับ สมัครระดับ 2 ต้องมีทักษะถึงเกณฑ์ สัมภาษณ์ได้ 6/6 และสะสมกะตามวุฒิ ตรงสายใช้ 18/12/0/0 กะ สายอื่นหรือโหมดพื้นฐานใช้ 24 กะ ระดับ 3 ต้องเลื่อนขั้นด้วยผลงาน ยืนยันรับงานแล้วเข้ากะจึงได้เงิน',
+          'Compare roles and KPIs under Work. Diploma, bachelor’s, master’s and doctorate pay premiums are 5/12/25/40% in-field and 2/4/6/8% otherwise. Rank 2 requires skill, a 6/6 interview and 18/12/0/0 shifts in-field or 24 shifts otherwise, including basic mode. Earn rank 3 through promotion. Accept an offer and work shifts to get paid.',
+          '在工作页比较职位和绩效目标。高级职业文凭、本科、硕士、博士对口加薪分别为 5/12/25/40%，跨专业为 2/4/6/8%。申请二级岗位需技能达标、面试 6/6 分，对口分别需 18/12/0/0 班，跨专业或基础模式需 24 班。三级岗位靠晋升。确认入职后上班领薪。',
         ),
       },
       {

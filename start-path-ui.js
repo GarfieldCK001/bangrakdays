@@ -1,5 +1,5 @@
 import { PROVINCES, FAMILY_ODDS, economyFor } from './birth-regions.js';
-import { EDUCATION_SCHOOLS, EDUCATION_COLLEGES, EDUCATION_FIELDS, TRANSFERS, MASTER, DOCTOR, studyRoute, educationQuote } from './education-path.js';
+import { EDUCATION_SCHOOLS, EDUCATION_COLLEGES, EDUCATION_FIELDS, TRANSFERS, MASTER, DOCTOR, studyRoute, educationQuote, degreeBand } from './education-path.js';
 import { careerCatalog } from './catalogs.js';
 import { INTERVIEWS } from './interview-content.js';
 
@@ -32,6 +32,9 @@ export const startPathLabels = {
   educationCollege: ['สมัครเรียนต่อและเลือกสาขา', 'Choose a qualification and field', '选择学历和专业'],
   educationCollegeCopy: ['เลือกวุฒิกับสาขาตามงานที่สนใจ สาขาที่ตรงกันเพิ่มคะแนนสัมภาษณ์ตอนเริ่มทำงาน', 'Pick a qualification and subject that suit your goals. A related field adds interview points when you start working.', '根据职业目标选择学历和专业。专业匹配时，入职面试可以获得加分。'],
   educationField: ['สาขาที่เรียน', 'Field of study', '所学专业'],
+  degreePay: ['ค่าจ้างตรงสาย +{matched}% · ต่างสาย +{other}%', 'Pay in your field +{matched}% · Other fields +{other}%', '对口薪资 +{matched}% · 跨专业 +{other}%'],
+  degreeFast: ['สมัครระดับ 2 ในสายได้ทันทีเมื่อทักษะถึง ต้องผ่านสัมภาษณ์ 6/6', 'Apply directly for rank 2 in your field with enough skill and 6/6 in the interview.', '技能达标且面试获得 6/6 分，可直接申请对口二级岗位。'],
+  degreeWait: ['สมัครระดับ 2 ตรงสายเมื่อทำงานครบ {shifts} กะและทักษะถึง', 'Apply for rank 2 in your field after {shifts} shifts and meeting the skill requirement.', '累计工作 {shifts} 班且技能达标后可申请对口二级岗位。'],
   educationMatchedJobs: ['อาชีพที่ตรงสาขา', 'Related jobs', '匹配岗位'],
   educationTransfer: ['จบ ปวส. แล้ว ไปทางไหนดี', 'What comes after your diploma?', '取得高级职业文凭后怎么选？'],
   educationTransferCopy: ['เริ่มงานหลังฝึกงาน หรือเทียบโอนหน่วยกิตไปเรียนปริญญาตรีในสาขาเดิม', 'Start work after your internship or transfer credits toward a bachelor’s in your field.', '实习结束后可就业，也可转学分攻读同专业本科。'],
@@ -232,7 +235,14 @@ function fieldJobs(field, ui) {
   const jobs = careerCatalog.filter(row => (field?.jobs ?? []).includes(row.id));
   if (!jobs.length) return '';
   return '<p class="start-path-note"><strong>' + esc(t('educationMatchedJobs')) + '</strong> ' +
-    jobs.map(job => esc(loc(job.titles[0]))).join(' · ') + '</p>';
+    jobs.map(job => esc(loc(job.place))).join(' · ') + '</p>';
+}
+
+function degreeOutlook(quote, { t, n, esc }) {
+  const band = degreeBand(quote);
+  return '<p class="start-path-note"><strong>' +
+    esc(t('degreePay', { matched: n(band.matched), other: n(band.other) })) +
+    '</strong><br>' + esc(band.shifts ? t('degreeWait', { shifts: n(band.shifts) }) : t('degreeFast')) + '</p>';
 }
 
 function educationFacts(quote, ui, showResults) {
@@ -294,9 +304,9 @@ export function educationPathBody(draft, background, stage, ui) {
     body = cardFields(step.field, choices, draft[step.field], ui) +
       '<div class="start-path-subpanel" aria-live="polite">' + educationSummary(quote, ui) +
       '<strong>' + esc(t('educationTuition') + ' ' + cash(quote.totalCost) + ' · ' +
-        t('educationWorkAge') + ' ' + n(quote.startAge)) + '</strong></div>';
+        t('educationWorkAge') + ' ' + n(quote.startAge)) + '</strong>' + degreeOutlook(quote, ui) + '</div>';
   } else {
-    body = educationSummary(quote, ui) + (review ? fieldJobs(field, ui) : funding) + educationFacts(quote, ui, review) +
+    body = educationSummary(quote, ui) + (review ? fieldJobs(field, ui) + degreeOutlook(quote, ui) : funding) + educationFacts(quote, ui, review) +
       (quote.opportunityCost ? '<p class="start-path-note">' +
         esc(t('educationPortfolioTradeoff', { points: n(quote.opportunityCost) })) + '</p>' : '');
   }

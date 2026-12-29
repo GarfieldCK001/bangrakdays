@@ -357,3 +357,11 @@ html[lang=zh-CN] .title-copy h1{letter-spacing:0}
 .kpi-progress span{display:block;background:#2e8d72;height:100%}
 .kpi-preview{margin:8px 0}
 .catalog-kpi{color:var(--blue-dark);font-size:.72rem}
+
+.role-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.role-options .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;height:auto;white-space:normal;padding:8px;overflow-wrap:anywhere;line-height:1.4}
+.role-options .btn:disabled{background:#e7edf2;color:#596575;border-color:#aabac8;box-shadow:none;opacity:1}
+.role-lock{display:block;margin-top:5px;color:var(--muted)}
+.role-pay{display:grid;gap:3px;margin:9px 0;padding:9px 11px;border:1px solid var(--rule);border-radius:6px;background:var(--sky);color:var(--blue-dark)}
+.role-pay small{color:var(--ink)}
+.catalog-salary{font-size:.85rem;font-weight:700;color:var(--blue-dark)}

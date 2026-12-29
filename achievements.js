@@ -57,8 +57,8 @@ const catalog = [
     current: monthlyKpi, target: 1,
   },
   {
-    id: 'first-promotion', group: 'work', title: ['ได้เลื่อนขั้น', 'A step up', '升职一步'],
-    detail: ['เลื่อนถึงตำแหน่งระดับ 2 ในอาชีพใดก็ได้', 'Earn a rank 2 position in any career.', '在任意职业中晋升到 2 级岗位。'],
+    id: 'first-promotion', group: 'work', title: ['ขึ้นสู่ระดับ 2', 'Reach rank 2', '达到二级'],
+    detail: ['ได้ตำแหน่งระดับ 2 ในอาชีพใดก็ได้', 'Earn a rank 2 position in any career.', '在任意职业中获得 2 级岗位。'],
     current: workRank, target: 2,
   },
   {

@@ -161,3 +161,30 @@ export function educationInterviewBonus(education, jobId) {
   const field = byId(EDUCATION_FIELDS, education?.fieldId);
   return field?.jobs.includes(jobId) ? MATCH_BONUS : 0;
 }
+
+// Fictional pay bands. Use only the highest completed qualification, once.
+const PAY_BANDS = {
+  basic:    { matched: 0,  other: 0, shifts: 24 },
+  diploma:  { matched: 5,  other: 2, shifts: 18 },
+  bachelor: { matched: 12, other: 4, shifts: 12 },
+  master:   { matched: 25, other: 6, shifts: 0 },
+  doctor:   { matched: 40, other: 8, shifts: 0 },
+};
+
+export function degreeBand(education) {
+  if (!education) return PAY_BANDS.basic;
+  const { doctor, master, bachelor } = studyRoute(education);
+  if (doctor) return PAY_BANDS.doctor;
+  if (master) return PAY_BANDS.master;
+  return bachelor ? PAY_BANDS.bachelor : PAY_BANDS.diploma;
+}
+
+export function careerTerms(run, job) {
+  const band = degreeBand(run.education);
+  const related = educationInterviewBonus(run.education, job.id) > 0;
+  const percent = related ? band.matched : band.other;
+  const requiredShifts = related ? band.shifts : PAY_BANDS.basic.shifts;
+  const requiredSkill = Math.max(4, job.skill + 1);
+  const seniorEligible = run.skill >= requiredSkill && run.shifts >= requiredShifts;
+  return { related, percent, requiredShifts, requiredSkill, seniorEligible };
+}

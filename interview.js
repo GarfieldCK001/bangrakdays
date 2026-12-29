@@ -4,7 +4,7 @@ import { financeSummary } from './life-finance.js';
 import { INTERVIEWS } from './interview-content.js';
 import { hiringEstimate, stableHiringRoll } from './career-ledger.js';
 import { economyFor } from './birth-regions.js';
-import { educationInterviewBonus } from './education-path.js';
+import { careerTerms, educationInterviewBonus } from './education-path.js';
 
 const jobPrep = {
   'job-logistics': ['energy', 55],
@@ -62,9 +62,15 @@ function stat(run, key) {
   return key === 'reserve' ? run.cash + run.savings + run.fundValue - financeSummary(run).totalDebt : run[key];
 }
 
-export function interviewRequirements(profile, run) {
+export function interviewRequirements(profile, run, rank = 1) {
   const rows = profile.required.map(entry => [...entry, true]);
-  rows.push([...profile.preparation, false]);
+  if (profile.kind === 'career' && rank === 2) {
+    const terms = careerTerms(run, profile.catalog);
+    rows.find(row => row[0] === 'skill')[1] = terms.requiredSkill;
+    if (terms.requiredShifts) rows.push(['shifts', terms.requiredShifts, true]);
+  } else {
+    rows.push([...profile.preparation, false]);
+  }
   return rows.map(([metric, threshold, required]) => {
     const rate = (difficulties.find(row => row.id === run.difficultyId)?.bills ?? 1) * economyFor(run.background).businessRate;
     const target = metric === 'cash' && required && profile.kind === 'business'
@@ -76,7 +82,8 @@ export function interviewRequirements(profile, run) {
   });
 }
 
-export function interviewPassScore(profile, run) {
+export function interviewPassScore(profile, run, rank = 1) {
+  if (profile.kind === 'career' && rank === 2) return interviewScoreMax(profile);
   const [metric, target] = profile.preparation;
   return profile.passing - Number(stat(run, metric) >= target);
 }
@@ -165,17 +172,20 @@ export function restoreInterviewRecords(records, run) {
       restored[id] = { legacy: true };
       continue;
     }
+    const rank = record.rank ?? 1;
+    if (rank !== 1 && (rank !== 2 || profile.kind !== 'career' || !careerTerms(run, profile.catalog).seniorEligible)) continue;
+    const validScores = rank === 2 ? [interviewScoreMax(profile)] : [profile.passing - 1, profile.passing];
     const rounds = profile.content.rounds;
     if (!Array.isArray(record.answers) || record.answers.length > rounds.length
       || !record.answers.every((choice, index) => Number.isInteger(choice) && choice >= 0
         && choice < rounds[index].choices.length)
-      || ![profile.passing - 1, profile.passing].includes(record.passScore)
+      || !validScores.includes(record.passScore)
       || !Number.isSafeInteger(record.retryAt) || record.retryAt < 0 || record.retryAt > run.day + 1) continue;
     const hasHiring = record.hiringBase !== undefined || record.hiringRoll !== undefined;
     if (hasHiring && (profile.kind !== 'career'
       || !Number.isInteger(record.hiringBase) || record.hiringBase < 25 || record.hiringBase > 95
       || !Number.isInteger(record.hiringRoll) || record.hiringRoll < 1 || record.hiringRoll > 100)) continue;
-    const clean = { answers: record.answers, passScore: record.passScore, retryAt: record.retryAt,
+    const clean = { rank, answers: record.answers, passScore: record.passScore, retryAt: record.retryAt,
       ...(hasHiring ? { hiringBase: record.hiringBase, hiringRoll: record.hiringRoll } : {}) };
     if (record.educationBonus === educationInterviewBonus(run.education,id) && record.educationBonus > 0) {
       clean.educationBonus = record.educationBonus;
@@ -195,6 +205,7 @@ export function restoreInterviewRecords(records, run) {
 }
 
 export const interviewText = {
+  rankLocked: ['ยังขาดทักษะหรือประสบการณ์สำหรับระดับ 2', 'More skill or experience needed for rank 2.', '技能或经验尚未达到二级要求。'],
   required: ['ต้องผ่านการสัมภาษณ์ก่อนดำเนินการ', 'Pass the interview before taking this action.', '请先通过面试再继续。'],
   busy: ['รอให้กิจกรรมที่กำลังทำเสร็จก่อน', 'Finish your current activity first.', '请先完成当前活动。'],
   alreadyJob: ['คุณทำงานที่นี่อยู่แล้ว', 'You already work here.', '你已经在这里工作了。'],

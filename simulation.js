@@ -41,7 +41,7 @@ import { lifeStory, retirementEndings } from './life-story.js';
 import { castLines } from './generation-cast.js';
 import { creditPlan, deviceCondition, phoneOffer } from './life-finance.js';
 import { FAMILY_ODDS, economyFor, restoreBackground } from './birth-regions.js';
-import { educationInterviewBonus, restoreEducation } from './education-path.js';
+import { careerTerms, educationInterviewBonus, restoreEducation } from './education-path.js';
 import {
   STARTING_SUPPORT, HOUSEHOLD_GOODS, PERMANENT_GEAR_LIMIT, createLifeFinance, restoreLifeFinance, householdEffects,
   financeBill, financeSummary, settleFinanceDay, purchaseOffer, purchaseHousehold,
@@ -1023,13 +1023,13 @@ export class Simulation {
     return jobs.find(job => job.id === this.run.jobId);
   }
 
-  careerKpi(id = this.run.jobId, lang = 'th', entry = false) {
+  careerKpi(id = this.run.jobId, lang = 'th', entry = false, entryRank = this.run.interviews[id]?.rank ?? 1) {
     const profile = careerMetric(id);
     if (!profile) return null;
     const { run } = this;
     const row = run.jobKpi[id];
     const present = !entry && row?.period === kpiPeriod(run.day);
-    const rank = entry ? 1 : id === run.jobId ? run.workLevel : present ? row.rank : 1;
+    const rank = entry ? entryRank : id === run.jobId ? run.workLevel : present ? row.rank : 1;
     const reviewRank = present ? row.reviewRank : rank;
     return {
       id, rank, reviewRank, period: kpiPeriod(run.day), label: words(lang, profile.label),
@@ -1110,7 +1110,17 @@ export class Simulation {
 
   get businessCostRate() { return this.difficulty.bills * this.market.businessRate; }
 
-  shiftWage(job, level = 1) { return Math.round(job.wages[level - 1] * this.market.wageRate); }
+  shiftWage(job, level = 1) {
+    const { percent } = careerTerms(this.run, job);
+    return Math.round(job.wages[level - 1] * this.market.wageRate * (100 + percent) / 100);
+  }
+
+  payQuote(job, rank) {
+    const terms = careerTerms(this.run, job);
+    const gross = this.shiftWage(job, rank);
+    const commute = this.shiftCommute;
+    return { ...terms, rank, gross, commute, net: gross - commute, monthlyGross: gross * 22 };
+  }
 
   get shiftCommute() { return homeCommuteCost(this.run, SHIFT_COMMUTE); }
 
@@ -1354,19 +1364,21 @@ export class Simulation {
     for (const job of jobs) {
       if (job.id === r.jobId) continue;
       const name = t('join', { place: words(lang, job.place) });
-      const detail = t('jobOffer', { title: words(lang, job.titles[0]), pay: bill(this.shiftWage(job)) });
+      const rank = r.interviews[job.id]?.rank === 2 ? 2 : 1;
+      const detail = t('jobOffer', { title: words(lang, job.titles[rank - 1]), pay: bill(this.shiftWage(job, rank)) });
       const retryDay = canReapply(r, job.id);
       const need = r.jobId ? t('jobSwitchLock') : retryDay && retryDay > r.day ? t('reapply', { day: retryDay })
+        : rank === 2 && !careerTerms(r, job).seniorEligible ? words(lang, interviewText.rankLocked)
         : r.skill < job.skill ? t('skillLock', { skill: job.skill }) : '';
       add(job.id, name, detail, 'Work', 1, -5, 0, need, () => {
         r.jobId = job.id;
         r.jobShifts = 0;
-        r.workLevel = 1;
+        r.workLevel = rank;
         delete r.jobKpi[job.id];
         clearPromotion(r);
         beginCareer(r, job.id);
         beginAttendance(r, job.id);
-        addGrowthStory(r, job.id, 1);
+        addGrowthStory(r, job.id, rank);
       });
     }
 
@@ -1651,6 +1663,7 @@ export class Simulation {
         const number = key === 'cash' || key === 'debt' ? amount(locale, Math.abs(delta)) : Math.abs(delta);
         changes.push(`${text.stats[statIndex][index]} ${delta > 0 ? '+' : '−'}${number}`);
       });
+      if (this.job?.id === id) changes.push(this.jobName(locale));
       if (id === 'work-shift') {
         const kpi = this.careerKpi(r.jobId, locale);
         changes.push(words(locale, text.kpiGain, { ...kpi, gain: kpi.lastGain }));
@@ -1664,7 +1677,7 @@ export class Simulation {
     return { ok: true, message: words(lang, descriptions) };
   }
 
-  interviewView(id, lang = 'th') {
+  interviewView(id, lang = 'th', requestedRank) {
     const profile = interviewProfile(id);
     if (!profile) return null;
     const r = this.run;
@@ -1690,6 +1703,9 @@ export class Simulation {
     else if (retryAt) state = 'failed';
     else if (blocked) state = 'blocked';
     else if (record) state = 'in-progress';
+    const terms = kind === 'career' ? careerTerms(r, catalog) : null;
+    const canSelectRank = Boolean(terms && (state === 'ready' || (state === 'failed' && retryAt <= r.day)));
+    const rank = canSelectRank ? (terms.seniorEligible && requestedRank !== 1 ? 2 : 1) : record?.rank ?? 1;
     const question = state === 'in-progress' ? content.rounds[answers.length] : null;
     const review = answers.map((answer, index) => {
       const round = content.rounds[index];
@@ -1702,35 +1718,40 @@ export class Simulation {
     return {
       id, kind, state, approval, canStart: !blocked && !approval && (!record || retryAt > 0),
       canAnswer: Boolean(question), blockedReason: blocked ? words(lang, blocked) : '',
-      title: words(lang, kind === 'career' ? catalog.titles[0] : catalog.title),
+      rank, canSelectRank, pay: terms ? this.payQuote(catalog, rank) : null,
+      title: words(lang, kind === 'career' ? catalog.titles[rank - 1] : catalog.title),
       interviewer: words(lang, castLines(r.lineage.generation, content.interviewer)),
       brief: words(lang, content.brief),
       hint: words(lang, content.hint),
       round: record ? Math.min(answers.length + 1, total) : 0,
       total, question: question ? words(lang, question.prompt) : '',
       choices: question ? question.choices.map(choice => words(lang, choice.text)) : [],
-      requirements: interviewRequirements(profile, r).map(row => ({ ...row, label: words(lang, row.label) })),
+      requirements: interviewRequirements(profile, r, rank).map(row => ({ ...row, label: words(lang, row.label) })),
       feedback: review.at(-1)?.feedback ?? '',
       review,
       score: interviewScore(profile, record),
       scoreMax: interviewScoreMax(profile),
       educationBonus: record?.educationBonus ?? educationInterviewBonus(r.education,id),
-      passScore: record?.passScore ?? interviewPassScore(profile, r),
+      passScore: record?.passScore ?? interviewPassScore(profile, r, rank),
+      nextPassScore: interviewPassScore(profile, r, rank),
       retryAt,
       hiring: interviewHiringView(profile, record, r, lang),
     };
   }
 
-  startInterview(id, lang = 'th') {
+  startInterview(id, lang = 'th', requestedRank) {
     if (!this.checkSave()) return { ok: false, message: words(lang, text.saveConflict) };
-    const view = this.interviewView(id, lang);
+    const view = this.interviewView(id, lang, requestedRank);
     if (!view) return { ok: false, message: words(lang, text.missingAction), view };
     if (view.state === 'in-progress') return { ok: true, message: '', view };
     if (!view.canStart) {
       return { ok: false, message: view.blockedReason || words(lang, interviewText.pass), view };
     }
+    if (requestedRank != null && view.rank !== requestedRank) {
+      return { ok: false, message: words(lang, interviewText.rankLocked), view };
+    }
     this.run.interviews[id] = {
-      answers: [], passScore: interviewPassScore(interviewProfile(id), this.run), retryAt: 0,
+      rank: view.rank, answers: [], passScore: view.nextPassScore, retryAt: 0,
       educationBonus: educationInterviewBonus(this.run.education,id),
       ...prepareHiring(this.run, id),
     };

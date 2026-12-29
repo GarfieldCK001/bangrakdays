@@ -1,4 +1,4 @@
-const CACHE='bang-rak-days-v14';
+const CACHE='bang-rak-days-v15';
 const FILES=[
   './birth-regions.js','./education-path.js','./start-path-ui.js','./start-path.css',
   './','./index.html','./styles.css','./lifecycle.css','./play-shell.css','./main.js','./asset.js','./labels.js','./simulation.js',
