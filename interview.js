@@ -3,6 +3,8 @@ import { businessCapitalTarget } from './business-economy.js';
 import { financeSummary } from './life-finance.js';
 import { INTERVIEWS } from './interview-content.js';
 import { hiringEstimate, stableHiringRoll } from './career-ledger.js';
+import { economyFor } from './birth-regions.js';
+import { educationInterviewBonus } from './education-path.js';
 
 const jobPrep = {
   'job-logistics': ['energy', 55],
@@ -64,7 +66,7 @@ export function interviewRequirements(profile, run) {
   const rows = profile.required.map(entry => [...entry, true]);
   rows.push([...profile.preparation, false]);
   return rows.map(([metric, threshold, required]) => {
-    const rate = difficulties.find(row => row.id === run.difficultyId)?.bills ?? 1;
+    const rate = (difficulties.find(row => row.id === run.difficultyId)?.bills ?? 1) * economyFor(run.background).businessRate;
     const target = metric === 'cash' && required && profile.kind === 'business'
       ? businessCapitalTarget(profile.catalog.cost, profile.catalog, 1, rate) : threshold;
     const current = stat(run, metric);
@@ -81,7 +83,8 @@ export function interviewPassScore(profile, run) {
 
 export function interviewScore(profile, record) {
   if (!record || record.legacy) return null;
-  return record.answers.reduce((score, choice, index) => score + profile.content.rounds[index].choices[choice].points, 0);
+  const points = record.answers.reduce((score, choice, index) => score + profile.content.rounds[index].choices[choice].points, 0);
+  return Math.min(interviewScoreMax(profile), points + (record.educationBonus ?? 0));
 }
 
 export function interviewScoreMax(profile) {
@@ -174,6 +177,9 @@ export function restoreInterviewRecords(records, run) {
       || !Number.isInteger(record.hiringRoll) || record.hiringRoll < 1 || record.hiringRoll > 100)) continue;
     const clean = { answers: record.answers, passScore: record.passScore, retryAt: record.retryAt,
       ...(hasHiring ? { hiringBase: record.hiringBase, hiringRoll: record.hiringRoll } : {}) };
+    if (record.educationBonus === educationInterviewBonus(run.education,id) && record.educationBonus > 0) {
+      clean.educationBonus = record.educationBonus;
+    }
     const details = record.hiringDetails;
     if (hasHiring && details && [1, 2, 3].includes(details.rank)
       && Number.isSafeInteger(details.shifts) && details.shifts >= 0 && details.shifts <= run.day

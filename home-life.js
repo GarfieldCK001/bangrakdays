@@ -1,3 +1,5 @@
+import { economyFor } from './birth-regions.js';
+
 const tr = (th, en, zh) => [th, en, zh];
 const MONTH = 30;
 
@@ -95,7 +97,7 @@ export function cleanPetName(name) {
   return typeof name === 'string' ? [...name.replace(/[\p{Cc}\p{Cs}\u202A-\u202E\u2066-\u2069]/gu, '').trim()].slice(0, 20).join('') : '';
 }
 
-export function restoreHomeLife(raw, day, settledDay = day - 1) {
+export function restoreHomeLife(raw, day, settledDay = day - 1, background = null) {
   const elapsed = pastDays(day, settledDay);
   const ownsCondo = raw?.ownsCondo === true;
   const ownsHouse = raw?.ownsHouse === true;
@@ -104,7 +106,7 @@ export function restoreHomeLife(raw, day, settledDay = day - 1) {
   const state = {
     home, ownsCondo, ownsHouse, hasCar,
     accrued: {
-      rent: limitNumber(raw?.accrued?.rent, elapsed * HOMES.rental.rent, elapsed * HOMES[home].rent),
+      rent: limitNumber(raw?.accrued?.rent, elapsed * HOMES.rental.rent, elapsed * currentHomeCosts({ home }, background).rent),
       housing: limitNumber(raw?.accrued?.housing, elapsed * (HOMES.condo.upkeep + HOMES.house.upkeep)),
       car: limitNumber(raw?.accrued?.car, elapsed * VEHICLE.upkeep),
       petFood: limitNumber(raw?.accrued?.petFood, elapsed * PETS.dog.food),
@@ -130,11 +132,12 @@ export function restoreHomeLife(raw, day, settledDay = day - 1) {
 export const homeProfile = run => HOMES[run.homeLife?.home] ?? HOMES.room;
 export const homeAssetValue = run => (run.homeLife?.ownsCondo ? HOMES.condo.value : 0)
   + (run.homeLife?.ownsHouse ? HOMES.house.value : 0) + (run.homeLife?.hasCar ? VEHICLE.value : 0);
-export const homeCommuteCost = (run, baseCost) => run.homeLife?.hasCar ? VEHICLE.commute : baseCost;
+export const homeCommuteCost = (run, baseCost) =>
+  Math.round((run.homeLife?.hasCar ? VEHICLE.commute : baseCost) * economyFor(run.background).commuteRate);
 
-export function currentHomeCosts(state) {
+export function currentHomeCosts(state, background = null) {
   return {
-    rent: (HOMES[state?.home] ?? HOMES.room).rent,
+    rent: Math.round((HOMES[state?.home] ?? HOMES.room).rent * economyFor(background).livingRate),
     housing: (state?.ownsCondo ? HOMES.condo.upkeep : 0) + (state?.ownsHouse ? HOMES.house.upkeep : 0),
     petFood: PETS[state?.pet?.kind]?.food ?? 0,
     car: state?.hasCar ? VEHICLE.upkeep : 0,
@@ -143,7 +146,7 @@ export function currentHomeCosts(state) {
 
 export function homeMonthCosts(run, endDay) {
   const day = run.day;
-  const current = currentHomeCosts(run.homeLife);
+  const current = currentHomeCosts(run.homeLife,run.background);
   const elapsed = pastDays(day, run.finance?.lastSettledDay ?? day - 1);
   const until = Math.max(0, endDay - day + 1);
   return Object.fromEntries(Object.entries(current).map(([key, cost]) => {
@@ -154,7 +157,7 @@ export function homeMonthCosts(run, endDay) {
 
 export function settleHomeCosts(run, closeMonth) {
   if (!run.homeLife) return;
-  const current = currentHomeCosts(run.homeLife);
+  const current = currentHomeCosts(run.homeLife,run.background);
   for (const [key, cost] of Object.entries(current)) {
     run.homeLife.accrued[key] = closeMonth ? 0 : run.homeLife.accrued[key] + cost;
   }
@@ -216,8 +219,8 @@ export function homeLifeOffer(run, command, id, { blocked = false, reserve = 0 }
   }
 
   if (!reason && day < unlock) reason = 'opens';
-  const current = currentHomeCosts(state);
-  const after = currentHomeCosts(next);
+  const current = currentHomeCosts(state,run.background);
+  const after = currentHomeCosts(next,run.background);
   const extra = Object.keys(after).reduce((sum, key) => sum + after[key] - current[key], homeProfile({homeLife:next}).power - homeProfile(run).power);
   const cashNeeded = domesticActions.has(command) && price > 0 ? price + reserve + Math.max(0, extra) : price;
   if (!reason && cash < cashNeeded) reason = 'short';

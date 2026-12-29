@@ -9,7 +9,8 @@ export function interviewMarkup(view, ui) {
   const backButton = button(t('interviewReturn'), back);
   const hiring = view.hiring ? '<aside class="interview-advice"><h3>'+esc(view.hiring.label)+'</h3><p>'+
     esc(view.hiring.detail)+'</p><small>'+esc(view.hiring.outcome||view.hiring.bonus)+'</small></aside>' : '';
-  const note = message ? '<p class="interview-message" role="status">'+esc(message)+'</p>' : '';
+  const qualification=view.educationBonus?'<p class="inline-note">'+esc(t('educationScoreHint',{points:n(view.educationBonus)}))+'</p>':'';
+  const note = qualification+(message ? '<p class="interview-message" role="status">'+esc(message)+'</p>' : '');
   const feedback = view.feedback ? '<aside class="interview-feedback"><small>'+esc(t('interviewFeedback'))+
     '</small><p>'+esc(view.feedback)+'</p></aside>' : '';
 

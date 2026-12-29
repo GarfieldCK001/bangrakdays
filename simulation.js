@@ -39,6 +39,9 @@ import {
 } from './life-cycle.js';
 import { lifeStory, retirementEndings } from './life-story.js';
 import { castLines } from './generation-cast.js';
+import { creditPlan, deviceCondition, phoneOffer } from './life-finance.js';
+import { FAMILY_ODDS, economyFor, restoreBackground } from './birth-regions.js';
+import { educationInterviewBonus, restoreEducation } from './education-path.js';
 import {
   STARTING_SUPPORT, HOUSEHOLD_GOODS, PERMANENT_GEAR_LIMIT, createLifeFinance, restoreLifeFinance, householdEffects,
   financeBill, financeSummary, settleFinanceDay, purchaseOffer, purchaseHousehold,
@@ -71,7 +74,7 @@ const FINANCE_ACTIONS = {
   'education-pay': 'educationPay', 'arrears-pay': 'arrearsPay', 'arrears-pay-full': 'arrearsPayFull',
 };
 const SHOP_REASONS = {
-  owned: 'ownedGood', cooldown: 'storeCooldown', delinquent: 'cardDelinquent', limit: 'cardLimit', cash: 'cash',
+  cardRequired: 'cardRequired', owned: 'ownedGood', cooldown: 'storeCooldown', delinquent: 'cardDelinquent', limit: 'cardLimit', cash: 'cash',
   unavailable: 'past', shopDay: 'shopDay', shopWork: 'shopWork', cashOnly: 'cashOnly',
 };
 const memorySaves = new Map();
@@ -92,6 +95,7 @@ function amount(lang, value) {
 }
 
 const text = {
+  cardRequired: ['สมัครบัตรที่เมนูการเงินก่อน','Apply for a card in Finance first','请先在财务菜单申请信用卡'],
   noJob: ['ยังไม่มีงานประจำ', 'No regular job', '暂无固定工作'],
   noBusiness: ['ยังไม่เปิดกิจการ', 'No business yet', '尚未开业'],
   periods: [
@@ -446,6 +450,14 @@ function readSave(raw) {
     value.name = safeName(value.name);
     value.avatarId = safeAvatar(value.avatarId);
     value.gender = safeGender(value.gender);
+    value.background = restoreBackground(value.background);
+    value.education = restoreEducation(value.education,value.background?.familyId);
+    const modelYear=calendarFor(value.day).year;
+    value.phoneModel=Number.isInteger(value.phoneModel)?Math.max(0,Math.min(modelYear,value.phoneModel)):0;
+    value.equipmentDates=Object.fromEntries([...Object.keys(HOUSEHOLD_GOODS),'phone'].flatMap(id=>{
+      const day=value.equipmentDates?.[id];
+      return Number.isInteger(day)&&day>=1&&day<=value.day?[[id,day]]:[];
+    }));
     if (value.activity) {
       const { id, until, started, conditions, terms } = value.activity;
       value.activity = { id, until };
@@ -470,8 +482,9 @@ function readSave(raw) {
     value.jobKpi = restoreCareerKpi(value.jobKpi, kpiPeriod(value.day));
     value.careerLedger = restoreCareerLedger(value);
     value.health = restoreLifeHealth(value.health, value);
+    value.cardPlan = ['none','starter','standard'].includes(value.cardPlan) ? value.cardPlan : undefined;
     value.finance = restoreLifeFinance(value.finance, value.day, { rate: difficultyFor(value.difficultyId).bills });
-    value.homeLife = restoreHomeLife(value.homeLife, value.day, value.finance.lastSettledDay);
+    value.homeLife = restoreHomeLife(value.homeLife, value.day, value.finance.lastSettledDay,value.background);
     value.routines = restoreDailyActivities(value.routines, value.day);
     value.arcade = restoreArcade(value.arcade, value.day);
     if (value.slot > activitySlotProgress(value).limit) return null;
@@ -575,9 +588,10 @@ function difficultyFor(id) {
   return difficulties.find(candidate => candidate.id === id) ?? difficulties[1];
 }
 
-export function previewOrigin(originId) {
+export function previewOrigin(originId, background = null) {
   const origin = origins.find(candidate => candidate.id === originId) ?? origins[0];
-  return { ...origin, cash: STARTING_SUPPORT };
+  const family = FAMILY_ODDS.find(entry => entry.id === background?.familyId);
+  return { ...origin, cash: family?.cash ?? STARTING_SUPPORT };
 }
 
 export function startNew(name, originId, avatarId = '', difficultyId = 'standard', id = getActiveSlot(), options = {}) {
@@ -596,13 +610,16 @@ export function startNew(name, originId, avatarId = '', difficultyId = 'standard
 
 function makeRun(name, originId, avatarId, difficultyId, options, source, perk) {
   const difficulty = difficultyFor(difficultyId);
-  const origin = previewOrigin(originId);
+  const background = restoreBackground(options.background);
+  const education = restoreEducation(options.education);
+  const origin = previewOrigin(originId, background);
+  const finance = options.finance ?? options;
   const run = {
     version: SAVE_VERSION, day: 1, slot: 0, clockSlot: 0, clockMinute: 0, activity: null,
     name: safeName(name), originId: origin.id, difficultyId: difficulty.id, location: 'home', endingId: '',
-    avatarId: safeAvatar(avatarId), gender: safeGender(options.gender),
-    cash: origin.cash, energy: origin.energy, morale: origin.morale, skill: origin.skill,
-    reputation: origin.reputation, debt: origin.debt, jobId: '', businessId: '', businessLevel: 0,
+    avatarId: safeAvatar(avatarId), gender: safeGender(options.gender), background, education,
+    cash: origin.cash, energy: origin.energy, morale: origin.morale, skill: origin.skill + (education?.skillBonus ?? 0),
+    reputation: origin.reputation + (education?.portfolioBonus ?? 0), debt: origin.debt, jobId: '', businessId: '', businessLevel: 0,
     orders: 0, businessOrders: 0, ordersToday: 0, gigs: 0, shifts: 0, jobShifts: 0, workLevel: 0, savings: 0,
     savingsDay: 0, fundValue: 0, fundBoughtDay: 0, customers: 0, gear: [],
     marketSeed: Math.floor(Math.random() * 1_000_000_000),
@@ -611,7 +628,8 @@ function makeRun(name, originId, avatarId, difficultyId, options, source, perk) 
     prologueSeen: false, tutorialSeen: options?.skipTutorial === true, tutorialStep: 0, lastStoryDay: 0,
     legacy: perk ? { sourceName: source.name, endingId: source.endingId, perkId: perk.id } : null,
     lineage: createLineage(), retirement: null,
-    finance: createLifeFinance(options?.finance ?? options),
+    cardPlan: 'none',
+    finance: createLifeFinance(education ? { ...finance, studentPrincipal: education.principal, studentYears: education.loanYears } : finance),
     homeLife: restoreHomeLife(null, 1),
   };
   if (perk) run[perk.stat] += perk.amount;
@@ -650,7 +668,7 @@ export class Simulation {
     this.run.paidToday ??= inferPaidToday(run);
     this.run.jobKpi ??= {};
     this.run.finance ??= createLifeFinance({ day: run.day });
-    this.run.homeLife ??= restoreHomeLife(null, run.day, this.run.finance.lastSettledDay);
+    this.run.homeLife ??= restoreHomeLife(null, run.day, this.run.finance.lastSettledDay,run.background);
     this.run.motherLetter ??= restoreMotherLetter(null, run);
     this.run.routines ??= restoreDailyActivities(null, run.day);
     this.run.arcade ??= restoreArcade(null, run.day);
@@ -1072,19 +1090,27 @@ export class Simulation {
     const level = this.run.businessLevel;
     const quote = businessUpgradeTerms(business, level);
     if (!quote) return null;
-    const rate = this.difficulty.bills;
+    const rate = this.businessCostRate;
     return {
       ...quote, title: words(lang, business.titles[quote.next - 1]),
       workingReserve: businessCapitalTarget(quote.cost, business, quote.next, rate),
       beforeOverhead: businessWeeklyOverhead(business, level, rate),
       afterOverhead: businessWeeklyOverhead(business, quote.next, rate),
-      beforeCapacity: level, afterCapacity: quote.next, revenueBonus: BUSINESS_LEVEL_BONUS,
+      beforeCapacity: level, afterCapacity: quote.next, revenueBonus: Math.round(BUSINESS_LEVEL_BONUS * this.market.businessRate),
     };
   }
 
   get businessWeeklyCosts() {
-    return this.business ? businessWeeklyOverhead(this.business, this.run.businessLevel, this.difficulty.bills) : 0;
+    return this.business ? businessWeeklyOverhead(this.business, this.run.businessLevel, this.businessCostRate) : 0;
   }
+
+  get market() { return economyFor(this.run.background); }
+
+  get businessCostRate() { return this.difficulty.bills * this.market.businessRate; }
+
+  shiftWage(job, level = 1) { return Math.round(job.wages[level - 1] * this.market.wageRate); }
+
+  get shiftCommute() { return homeCommuteCost(this.run, SHIFT_COMMUTE); }
 
   staffReserve(settledToday = false) {
     const day = this.run.day + Number(settledToday);
@@ -1128,8 +1154,9 @@ export class Simulation {
     const petCare = command === 'treat' || command === 'monitor';
     const blocked = !run.prologueSeen || this.lifeStage !== 'adult' || Boolean(run.activity || this.saveState === 'conflict'
       || (!petCare && (this.lifecyclePaused || this.currentEvent || this.healthStatus.symptomsPending)));
-    const costs = currentHomeCosts(run.homeLife);
-    const householdReserve = startingLivingCosts(this.difficulty.bills) + costs.rent - HOMES.room.rent + costs.housing
+    const costs = currentHomeCosts(run.homeLife, run.background);
+    const householdReserve = startingLivingCosts(this.difficulty.bills,run.background) + costs.rent
+      - Math.round(HOMES.room.rent * this.market.livingRate) + costs.housing
       + costs.petFood + costs.car + this.finances.monthlyElectricity - HOMES.room.power;
     return { blocked, reserve: Math.max(this.monthlyForecast.total, householdReserve) };
   }
@@ -1142,12 +1169,14 @@ export class Simulation {
     return {
       state: run.homeLife,
       assets: homeAssetValue(run),
-      homes: Object.entries(HOMES).map(([id, profile]) => ({ id, profile, offer: offer('move', id) })),
+      homes: Object.entries(HOMES).map(([id, profile]) => ({
+        id, profile: { ...profile, rent: Math.round(profile.rent * this.market.livingRate) }, offer: offer('move', id),
+      })),
       pets: Object.entries(PETS).map(([id, profile]) => ({ id, profile, offer: offer('adopt', id) })),
       car: offer('car'),
       vet: offer('treat'),
       monitoring: offer('monitor'),
-      costs: currentHomeCosts(run.homeLife),
+      costs: currentHomeCosts(run.homeLife,run.background),
       careDays: Math.max(0, (run.homeLife.pet?.careUntil || run.day - 1) - run.day + 1),
       canRename: offer('rename').available,
     };
@@ -1283,9 +1312,9 @@ export class Simulation {
       const kpi = this.careerKpi(heldJob.id, lang);
       const gain = Math.max(1, careerShiftOutput(heldJob.id, r.workLevel, r, conditions) +
         (previousTerms ? 0 : rivalImpact(r, 'job')));
-      const commute = previousTerms ? 0 : homeCommuteCost(r, SHIFT_COMMUTE);
+      const commute = previousTerms ? 0 : this.shiftCommute;
       const driveEnergy = !previousTerms && r.homeLife.hasCar ? VEHICLE.energy : 0;
-      const wage = heldJob.wages[r.workLevel - 1];
+      const wage = this.shiftWage(heldJob,r.workLevel);
       const payNote = commute ? ' · ' + t('commute', { pay: bill(wage), cost: bill(commute) }) : '';
       const description = workloadNote(weatherNote(progression + ' · ' + t('kpiShift', { gain, label: kpi.label }), extraEnergy)) + payNote;
       add('work-shift', t('shift', { place }), description, 'Work', 1,
@@ -1323,7 +1352,7 @@ export class Simulation {
     for (const job of jobs) {
       if (job.id === r.jobId) continue;
       const name = t('join', { place: words(lang, job.place) });
-      const detail = t('jobOffer', { title: words(lang, job.titles[0]), pay: bill(job.wages[0]) });
+      const detail = t('jobOffer', { title: words(lang, job.titles[0]), pay: bill(this.shiftWage(job)) });
       const retryDay = canReapply(r, job.id);
       const need = r.jobId ? t('jobSwitchLock') : retryDay && retryDay > r.day ? t('reapply', { day: retryDay })
         : r.skill < job.skill ? t('skillLock', { skill: job.skill }) : '';
@@ -1363,7 +1392,7 @@ export class Simulation {
     const ownedBusiness = this.business;
     if (!ownedBusiness) {
       for (const business of businesses) {
-        const float = businessCapitalTarget(business.cost, business, 1, this.difficulty.bills, { legacy: previousTerms });
+        const float = businessCapitalTarget(business.cost, business, 1, this.businessCostRate, { legacy: previousTerms });
         const need = r.day < 3 ? t('dayLock', { day: 3 })
           : r.skill < 2 || r.reputation < 2 ? t('startupLock')
           : !legacy && r.cash < float
@@ -1382,7 +1411,7 @@ export class Simulation {
       const { order, exposed } = ownedBusiness;
       const extraEnergy = exposedCost(exposed);
       const quote = businessOrderQuote(ownedBusiness, {
-        level: r.businessLevel, reputation: r.reputation, blackout, weatherEnergy, legacy: previousTerms,
+        level: r.businessLevel, reputation: r.reputation, blackout, weatherEnergy, legacy: previousTerms, marketRate: this.market.businessRate,
       });
       const staff = previousTerms ? {discount:0,revenue:0,energy:0,customers:0} : staffOrderEffects(r,ownedBusiness,quote);
       const supply = quote.supply - staff.discount;
@@ -1418,7 +1447,7 @@ export class Simulation {
       }
       if (r.businessLevel < 3) {
         const { next, orders, skill, cost: upgradeCost } = businessUpgradeTerms(ownedBusiness, r.businessLevel, { legacy: previousTerms });
-        const float = businessCapitalTarget(upgradeCost, ownedBusiness, next, this.difficulty.bills, { legacy: previousTerms });
+        const float = businessCapitalTarget(upgradeCost, ownedBusiness, next, this.businessCostRate, { legacy: previousTerms });
         const description = t('upgradeDetail', { next: words(lang, ownedBusiness.titles[next - 1]), capacity: next, bonus: bill(BUSINESS_LEVEL_BONUS) });
         const upgradeLocked = r.businessOrders < orders || r.skill < skill;
         const required = upgradeLocked
@@ -1478,6 +1507,34 @@ export class Simulation {
         status.energy ?? activity.energy, activity.cash ?? 0, requirements,
         () => finishDailyActivity(r, id), status.locked);
     }
+    const extra = (th,en,zh) => words(lang,[th,en,zh]);
+    const phone = phoneOffer(r);
+    const dates = () => (r.equipmentDates ??= {});
+    add('shop-phone', 'Bang Rak Mobile ' + phone.year,
+      extra('รุ่นใหม่ทุกปี · เทิร์นเครื่อง ', 'New model yearly · Trade-in ', '每年推出新机 · 折抵 ') + bill(phone.tradeIn),
+      'Personal',0,0,-phone.price,phone.current===phone.year?t('ownedGood'):'',()=>{
+        r.phoneModel=phone.year;dates().phone=r.day;r.morale+=3;
+      });
+    for (const id of [...new Set(r.gear.filter(key=>Object.hasOwn(HOUSEHOLD_GOODS,key)&&key!=='comfort')), ...(r.phoneModel?['phone']:[])]) {
+      const condition=deviceCondition(r,id);
+      add('shop-service-'+id,extra('ซ่อม ', 'Service ', '维修 ')+(id==='phone'?'Mobile '+r.phoneModel:t(id)),
+        extra('สภาพ ', 'Condition ', '状态 ')+condition+'%', 'Personal',0,0,
+        -Math.round((id==='phone'?5200:HOUSEHOLD_GOODS[id].price)*.16),condition>=90?extra('ยังไม่ต้องซ่อม','No service needed yet','暂不需要维修'):'',
+        ()=>{dates()[id]=r.day;});
+    }
+    if (creditPlan(r)==='none') {
+      const eligible=(r.shifts+r.gigs+r.orders)>=7 && !r.finance.warningDay && !r.finance.credit.pastDue;
+      for(const plan of ['starter','standard']) {
+        const standard=plan==='standard';
+        const qualifies=eligible&&(!standard||(r.jobId&&r.jobShifts>=7)||(r.businessId&&r.businessOrders>=12));
+        add('card-apply-'+plan,standard?extra('สมัครบัตรมาตรฐาน','Apply for Standard card','申请标准卡'):extra('สมัครบัตรเริ่มต้น','Apply for Starter card','申请入门卡'),
+          standard?extra('ต้องมีงานหรือธุรกิจที่มีผลงาน','Requires an established job or business','需有稳定的工作或经营记录'):extra('วงเงิน ฿2,500 · ทำงานอย่างน้อย 7 ครั้ง','฿2,500 limit · Complete seven paid activities','额度 ฿2,500 · 完成七次有偿活动'),
+          'Finance',0,0,0,qualifies?'':extra('คุณสมบัติยังไม่ครบ','Requirements not met','尚未满足申请条件'),()=>{r.cardPlan=plan;});
+      }
+    } else {
+      add('card-close',extra('ยกเลิกบัตร','Close card','注销信用卡'),extra('สมัครใหม่ได้เมื่อมีคุณสมบัติ','Reapply when eligible','满足条件后可重新申请'),
+        'Finance',0,0,0,r.finance.credit.balance||r.finance.credit.pastDue?extra('ชำระยอดค้างก่อน','Pay off outstanding balances first','请先结清欠款'):'',()=>{r.cardPlan='none';});
+    }
     for (const id of Object.keys(HOUSEHOLD_GOODS)) {
       if (r.gear.includes(id)) continue;
       for (const credit of [false, true]) {
@@ -1488,7 +1545,7 @@ export class Simulation {
         const title = t(credit ? 'buyCredit' : 'buyCash', { item: t(id) });
         const description = t(id + 'Detail') + (credit ? ' · ' + t('cardCharge', { cash: bill(offer.price) }) : '');
         add('shop-' + id + (credit ? '-credit' : ''), title, description, 'Personal', 0, 0,
-          credit ? 0 : -offer.price, reason, () => purchaseHousehold(r, id, { credit, cashHandled: true }),
+          credit ? 0 : -offer.price, reason, () => {if(purchaseHousehold(r, id, { credit, cashHandled: true })) dates()[id]=r.day;},
           ['shopDay', 'shopWork', 'cashOnly'].includes(offer.reason));
       }
     }
@@ -1553,7 +1610,7 @@ export class Simulation {
     const before = statKeys.map(key => key === 'debt' ? this.debt : r[key]);
     const level = r.workLevel;
     const businessOrder = id === 'business-order' || id === 'business-delegate';
-    const directCost = action.directCost ?? (id === 'work-shift' && !options?.previousTerms ? homeCommuteCost(r,SHIFT_COMMUTE) : 0);
+    const directCost = action.directCost ?? (id === 'work-shift' && !options?.previousTerms ? this.shiftCommute : 0);
     const fundFee = id === 'fund-buy' ? FUND_COST - FUND_INITIAL_VALUE : 0;
     r.cash += action.cashDelta;
     r.energy += action.energyDelta;
@@ -1564,6 +1621,11 @@ export class Simulation {
     trackHealthAction(r, id === 'health-rest' ? 'rest' : id, { weather: actionWeather, exposed });
     trackLifeCash(r, CASH_TRANSFERS.has(id) ? -fundFee : action.cashDelta + directCost, businessOrder ? 'business-order' : id);
     if (directCost) trackLifeCash(r, -directCost);
+    const month = r.life.monthProgress;
+    if(id==='work-shift'){month.payroll+=Math.max(0,action.cashDelta+directCost);month.commute+=directCost;}
+    if(businesses.some(row=>row.id===id)||id==='business-upgrade')month.businessCosts+=Math.max(0,-action.cashDelta);
+    if(businessOrder){month.businessReceipts+=Math.max(0,action.cashDelta+directCost);month.businessCosts+=directCost;}
+    if(id.startsWith('gig-')){month.freelanceReceipts+=Math.max(0,action.cashDelta+directCost);month.freelanceCosts+=directCost;}
     if (id === 'work-shift' || businessOrder || id.startsWith('gig-')) {
       if (!options?.previousTerms) r.morale -= r.paidToday * 2;
       r.paidToday += 1;
@@ -1650,6 +1712,7 @@ export class Simulation {
       review,
       score: interviewScore(profile, record),
       scoreMax: interviewScoreMax(profile),
+      educationBonus: record?.educationBonus ?? educationInterviewBonus(r.education,id),
       passScore: record?.passScore ?? interviewPassScore(profile, r),
       retryAt,
       hiring: interviewHiringView(profile, record, r, lang),
@@ -1666,6 +1729,7 @@ export class Simulation {
     }
     this.run.interviews[id] = {
       answers: [], passScore: interviewPassScore(interviewProfile(id), this.run), retryAt: 0,
+      educationBonus: educationInterviewBonus(this.run.education,id),
       ...prepareHiring(this.run, id),
     };
     this.checkpoint();
@@ -1789,6 +1853,7 @@ export class Simulation {
     const { debtAdded, studentPaid, studentMissed, cardInterest, cardMissed, newWarning, recoveredWarning, bankrupt } = settlement;
     const staff = settleStaff(r,this.staffReserve(true),!(bankrupt || debtAdded || studentMissed || this.finances.warningDay));
     trackLifeCash(r, -(bill.total - debtAdded + studentPaid + staff.paid));
+    r.life.monthProgress.businessCosts += (bill.overhead ?? 0) + staff.paid;
     r.life.monthProgress.studentPaid += studentPaid;
     if (allowance) this.record(lifeStory.allowance, LANGUAGES.map(locale => words(locale, lifeStory.allowanceBody, {
       cash: amount(locale, allowance), remaining: r.lineage.parent.remainingPayments,

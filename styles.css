@@ -141,6 +141,7 @@ html[lang=en] .title-copy h1{font-family:Silkscreen,monospace;letter-spacing:-.0
 dialog{color:var(--ink);background:var(--panel);border:1px solid var(--rule-strong);border-radius:10px;padding:0;width:min(640px,calc(100% - 24px));max-height:89dvh;overflow:auto;box-shadow:0 14px 44px #122d4e59}
 dialog::backdrop{background:#14324d9e}
 .dialog-body{padding:15px clamp(12px,4vw,25px) 23px}
+.privacy-frame{display:block;width:100%;height:min(52vh,32rem);height:min(52dvh,32rem);border:1px solid var(--rule);border-radius:6px;background:#fff;margin-bottom:10px}
 .dialog-head{background:var(--sky);border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;position:sticky;top:0;z-index:2}
 .dialog-head h2{font-size:1.16rem}
 .dialog-head button{min-width:44px;font-size:1.25rem}

@@ -3,7 +3,7 @@ import { dailyActivity } from './daily-activities.js';
 export const DAY_MINUTES = 1080;
 const PERIOD_MINUTES = 360;
 const MINUTES_PER_REAL_SECOND = 12;
-export const CLOCK_RATES = Object.freeze([1, 2, 4, 8, 12]);
+export const CLOCK_RATES = Object.freeze([1, 2, 4, 8, 12, 24]);
 export const FAST_CLOCK_RATE = 8;
 const DURATIONS = {
   'work-shift': 480,

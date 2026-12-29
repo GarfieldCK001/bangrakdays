@@ -1,3 +1,7 @@
+import {deviceCondition} from './life-finance.js';
+import {createStartDraft,updateStartDraft,setupStartBody,educationPathBody,startPathLabels,createInterviewPractice,applyInterviewPractice,interviewPracticeBody} from './start-path-ui.js';
+import {resolveBackground,economyFor,workRegionName,provinceName} from './birth-regions.js';
+import {educationQuote} from './education-path.js';
 import {assetUrl} from './asset.js';
 import {ethicsLabels} from './work-ethics.js';
 import {arcadeLabels,arcadeBoard,arcadeBody} from './minigames.js';
@@ -34,6 +38,7 @@ import {lifeLabels,lifeForm,setupBudgetBody,metrics,financePanel,monthlyBody,ret
 
 const app=document.querySelector('#app');
 const modal=document.querySelector('#modal');
+const nativeAndroid=navigator.userAgent.includes('BangRakDaysAndroid');
 const languages=['th','en','zh'];
 const dockCategories=['Work','Business','Personal','Finance'];
 const clock=new GameClock();
@@ -51,7 +56,7 @@ const state={
   saveSlot:1, speed:initialRate, resumeSpeed:initialRate, clockHeld:false, location:'home', worldTick:'', lastCheckpoint:0, importSlot:null,
   interviewId:'', interviewMessage:'', staffId:'', staffNotice:'', legacySlot:null, suggestedLegacy:null,
   skipTutorial:readPref('tutorialComplete','off')==='on', helpId:'start', tutorialIndex:0,
-  lastSaveState:'', finance:financeSetup(),
+  lastSaveState:'', finance:financeSetup(), startDraft:createStartDraft(), startBackground:null, educationStage:0, practice:createInterviewPractice(),
   homeNotice:'', petDraft:'',
   plan:{type:'',months:12,running:false,progress:{days:0,activities:0}}, planController:null, lastWarningDay:0
 };
@@ -64,8 +69,14 @@ function pref(key,value){try{localStorage.setItem('bang-rak.pref.'+key,value);}c
 const esc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const loc = entry => Array.isArray(entry)?entry[languages.indexOf(state.lang)]??entry[0]:entry??'';
 const castGeneration = () => state.sim?.run.lineage?.generation??1;
-const sceneLoc = entry => loc(Array.isArray(entry)?castLines(castGeneration(),entry):entry);
-const t = (key,args={}) => loc(ethicsLabels[key]??arcadeLabels[key]??achievementLabels[key]??lifeLabels[key]??labels[key]).replace(/\{(\w+)\}/g,(_,name)=>args[name]??'');
+const sceneLoc = entry => {
+  const line=loc(Array.isArray(entry)?castLines(castGeneration(),entry):entry);
+  const background=state.sim?.run.background;
+  return background?.workRegion==='province'
+    ?line.replace(/บางรัก|Bang Rak|挽叻/g,workRegionName(background,state.lang))
+    :line;
+};
+const t = (key,args={}) => loc(startPathLabels[key]??ethicsLabels[key]??arcadeLabels[key]??achievementLabels[key]??lifeLabels[key]??labels[key]).replace(/\{(\w+)\}/g,(_,name)=>args[name]??'');
 const n = amount => Number(amount).toLocaleString(({th:'th-TH',en:'en',zh:'zh-CN'})[state.lang]);
 const cash = amount => (amount<0?'−':'')+'฿'+n(Math.abs(amount));
 const paths={
@@ -124,7 +135,8 @@ function legacyPicker(){
 function setupBudget(){
   const rate=difficulties.find(level=>level.id===state.difficulty)?.bills??1;
   const entry=careerCatalog.find(row=>row.id==='job-store');
-  return {living:startingLivingCosts(rate),income:(entry.wages[0]-SHIFT_COMMUTE)*22};
+  const market=economyFor(state.startBackground);
+  return {living:startingLivingCosts(rate,state.startBackground),income:(Math.round(entry.wages[0]*market.wageRate)-Math.round(SHIFT_COMMUTE*market.commuteRate))*22};
 }
 const genderLabel=gender=>t(gender==='female'?'characterFemale':'characterMale');
 function genderPicker(selected,formId){
@@ -135,7 +147,7 @@ function genderPicker(selected,formId){
 function setupPage(){
   return '<div class="frame">'+header('',true)+'<main class="setup"><div class="setup-head"><div>'+
     '<div class="eyebrow">'+esc(t('slot',{number:state.saveSlot}))+' · '+esc(t('age',{years:n(STARTING_AGE)}))+'</div><h1>'+esc(t('setupTitle'))+'</h1></div>'+button(t('back'),'title')+'</div>'+
-    genderPicker(state.gender,'origin-form')+
+    setupStartBody(state.startDraft,lifeUi,state.startBackground)+button(t('startPractice'),'practice')+genderPicker(state.gender,'origin-form')+
     '<h2 class="setup-origin-title">'+esc(t('profileOrigin'))+'</h2><p class="inline-note origin-guide">'+esc(t('originGuide'))+'</p>'+
     '<div class="origin-grid">'+origins.map((origin,i)=>'<button class="origin" data-do="origin" data-val="'+i+'" aria-pressed="'+(i===state.origin)+'">'+
       avatarMarkup(i,true,state.gender)+'<div class="origin-info"><h2>'+esc(loc(origin.title))+'</h2><p>'+esc(loc(origin.description))+'</p>'+
@@ -144,12 +156,15 @@ function setupPage(){
     '<section class="difficulty-pick"><h2>'+esc(t('difficulty'))+'</h2><p class="inline-note">'+esc(t('lifeDifficulty'))+'</p>'+
     '<div class="difficulty-options">'+difficulties.map(level=>'<button type="button" class="difficulty-option" data-do="difficulty" data-val="'+level.id+
       '" aria-pressed="'+(level.id===state.difficulty)+'"><strong>'+esc(loc(level.title))+'</strong><small>'+esc(loc(level.description))+'</small></button>').join('')+'</div></section>'+
-    lifeForm(state.finance,FINANCE_OPTIONS,lifeUi,setupBudget())+legacyPicker()+
+    (state.startDraft.mode==='basic'?lifeForm(state.finance,FINANCE_OPTIONS,lifeUi,setupBudget()):'')+legacyPicker()+
     '<div class="onboarding-options"><label for="skip-tutorial"><input id="skip-tutorial" type="checkbox" '+(state.skipTutorial?'checked':'')+'>'+
     '<span>'+esc(t('tutorialSkip'))+'</span></label></div>'+
     '<form id="origin-form" class="setup-footer"><label class="name-field" for="player-name"><span>'+esc(t('name'))+'</span>'+
     '<input id="player-name" maxlength="28" autocomplete="off" value="'+esc(state.name)+'" placeholder="'+esc(t('nameDefault'))+'"></label>'+
-    '<button class="btn primary" type="submit">'+esc(t('enter'))+'</button></form></main>'+foot()+'</div>';
+    '<button class="btn primary" type="submit">'+esc(t(state.startDraft.mode==='education'?'educationStart':'enter'))+'</button></form></main>'+foot()+'</div>';
+}
+function educationPage(){
+  return '<div class="frame">'+header('',true)+'<main class="setup">'+educationPathBody(state.startDraft,state.startBackground,state.educationStage,lifeUi)+'</main>'+foot()+'</div>';
 }
 function avatarId(){
   const saved=state.sim.run.avatarId;
@@ -298,10 +313,10 @@ function shopBody(actions){
       const credit=actions.find(action=>action.id==='shop-'+id+'-credit');
       return '<article class="weather-panel shop-product"><header><strong>'+esc(gearLabel(id))+'</strong>'+
         '<b>'+esc(cash(item.price))+'</b></header>'+
-        (inventory.includes(id)?'<small>'+esc(t('shopOwned'))+'</small>':
+        (inventory.includes(id)?'<small>'+esc(t('shopOwned'))+' · '+n(deviceCondition(state.sim.run,id))+'%</small>':
           '<p>'+esc(pay?.description)+'</p><div class="shop-offers">'+offerButton(pay,'shopCash')+
           (item.cashOnly?'':offerButton(credit,'shopCard'))+'</div>')+'</article>';
-    }).join('')+'</div>';
+    }).join('')+actions.filter(action=>action.id==='shop-phone'||action.id.startsWith('shop-service-')).map(actionCard).join('')+'</div>';
 }
 function categoryBody(){
   const sim=state.sim,r=sim.run,cat=state.category;
@@ -322,11 +337,11 @@ function categoryBody(){
   return '<section class="category-panel">'+sub+arcade+audit+
     (dir?'<div class="catalog-open"><button class="btn secondary" data-do="'+dir+'"><strong>'+esc(t(dir))+'</strong><small>'+esc(t(dir+'Hint'))+'</small></button></div>':'')+
     (cat==='Work'?kpiPanel(sim.careerKpi(r.jobId,state.lang))+promotionEntry(sim.promotionView(state.lang),lifeUi)+
-      attendancePanel(sim)+button(t('careerHistory'),'career-history'):'')+
+      attendancePanel(sim)+button(t('careerHistory'),'career-history')+button(t('startPractice'),'practice'):'')+
     (cat==='Business'?staffEntry(sim.staffView(),lifeUi):'')+
     (cat==='Work'||cat==='Business'?rivalEntry(sim.rivalView(cat==='Work'?'job':'business'),lifeUi):'')+
     (cat==='Finance'?'<div class="balance-line">'+esc(t('financeLine',{saved:cash(sim.savingsPayout),value:cash(r.fundValue),debt:cash(finances.totalDebt)}))+'</div>'+
-      financePanel(finances,r.lineage?.parent,sim.monthlyForecast,lifeUi):'')+
+      financePanel(finances,r.lineage?.parent,sim.monthlyForecast,lifeUi)+button(t('receipts'),'receipts'):'')+
     (locked?'<button type="button" class="action-card state-locked" disabled>'+esc(t(locked))+'</button>':'')+
     (cat==='Leisure'?'<p class="inline-note">'+esc(t('leisureHint'))+'</p>':'')+
     (cat==='Shop'?shopBody(actions):actions.length?'<div class="popup-actions">'+actions.map(actionCard).join('')+'</div>':'')+'</section>';
@@ -377,6 +392,7 @@ function dashboardBody(){
   const forecast=sim.monthlyForecast;
   const wellbeing=sim.healthStatus;
   return '<section class="category-panel dashboard-panel">'+profile()+
+    (r.background?'<p>'+esc(provinceName(r.background.provinceId,state.lang)+' → '+workRegionName(r.background,state.lang))+'</p>':'')+
     (!r.gender?button(t('chooseCharacterGender'),'character-gender'):'')+
     metrics([
       [t('cash'),cash(r.cash)],[t('reserve'),cash(sim.reserve)],[t('debt'),cash(sim.debt)],
@@ -543,7 +559,7 @@ function render(){
   const focused=document.activeElement?.dataset;
   const canReattach=state.world&&state.worldMode===state.page;
   if(state.world&&!canReattach){state.world.destroy();state.world=null;}
-  app.innerHTML=({title:titlePage,setup:setupPage,play:playPage,archive:archivePage,lifeEnd:lifeEndPage})[state.page]();
+  app.innerHTML=({title:titlePage,setup:setupPage,education:educationPage,play:playPage,archive:archivePage,lifeEnd:lifeEndPage})[state.page]();
   const canvas=app.querySelector('#world');
   if(canvas){
     if(canReattach){
@@ -732,6 +748,10 @@ function applyClockChanges(changes,beforeRank,dayLocation='home'){
   }
   state.lastWarningDay=warningDay;
   render();
+  const delivery=changes.find(change=>change.kind==='activity'&&change.id.startsWith('gig-')&&change.result.ok);
+  if(delivery&&!modal.open&&!sim.currentEvent&&!sim.lifecyclePaused){
+    state.freelanceResult=delivery.result.message;show('freelance-done');
+  }
   for(const change of changes){
     if(change.kind==='activity'){
       state.world.respond(null,change.cashDelta);
@@ -823,7 +843,9 @@ function settingsBody(){
   return '<div class="setting"><span>'+esc(t('language'))+'</span>'+languageButtons()+'</div>'+
     keyToggle('music',state.music)+keyToggle('sound',state.sound)+keyToggle('motion',state.reduced)+
     '<p class="inline-note">'+esc(t('saved'))+'</p><div class="inline-buttons">'+button(t('export'),'export','',disabled(!listSlots().some(slot=>slot.run)))+
-    button(t('import'),'import')+(state.page!=='title'?button(t('home'),'title'):'')+'</div><input hidden type="file" id="save-import" accept=".json,application/json">';
+    button(t('import'),'import')+(state.page!=='title'?button(t('home'),'title'):'')+
+    (nativeAndroid?button(t('privacy'),'privacy'):'')+'</div>'+
+    '<input hidden type="file" id="save-import" accept=".json,application/json">';
 }
 function storyBody(){
   const event=state.sim?.currentEvent;
@@ -912,7 +934,7 @@ function catalogBody(view){
     const status=interview?.state;
     const label=status==='in-progress'?'interviewResume':status==='passed'?'interviewPass':status==='failed'?'interviewFail':'interviewOpen';
     return '<button type="button" class="catalog-card" data-do="interview" data-val="'+row.id+'"><strong>'+esc(loc(row.place??row.title))+
-      '</strong>'+(isJob?'<span class="catalog-role">'+esc(loc(row.titles[0]))+' · '+esc(t('salaryNet',{money:cash(row.wages[0]-SHIFT_COMMUTE)}))+'</span>':
+      '</strong>'+(isJob?'<span class="catalog-role">'+esc(loc(row.titles[0]))+' · '+esc(t('salaryNet',{money:cash(sim.shiftWage(row,1)-sim.shiftCommute)}))+'</span>':
       '<span class="catalog-role">'+esc(t('interviewInvestment',{money:cash(row.cost)}))+' · '+
       esc(t('operatingFloat',{money:cash(businessCapitalTarget(row.cost,row,1,sim.difficulty.bills))}))+'</span>'+
       '<span>'+esc(t('overheadWeekly',{money:cash(businessWeeklyOverhead(row,1,sim.difficulty.bills))}))+' · '+
@@ -1002,8 +1024,31 @@ function supportBody(){
 }
 function show(view){
   let title=t(view),body='';
+  if(view==='freelance-done'){
+    title=t('freelanceDone');
+    body='<div class="freelance-delivery" aria-hidden="true">'+icon('Freelance')+'</div><p>'+esc(state.freelanceResult)+'</p>';
+  }
+  if(view==='receipts'){
+    const life=state.sim.run.life;
+    const rows=[life.monthProgress,...life.monthHistory.slice(-11).reverse()];
+    body=rows.map((row,index)=>'<details '+(index===0?'open':'')+'><summary>'+esc(index===0?t('monthIncome'):t('yearMonth',{year:n(row.year),month:n(row.month)})||loc(['ปี ','Year ','第 '])+n(row.year)+' · '+n(row.month))+'</summary>'+
+      metrics([
+        [loc(['เงินเดือนรวม','Gross pay','工资总额']),cash(row.payroll)],
+        [loc(['ค่าเดินทางไปทำงาน','Commute costs','通勤费']),cash(row.commute)],
+        [loc(['รายรับธุรกิจ','Business receipts','营业收入']),cash(row.businessReceipts)],
+        [loc(['ต้นทุนธุรกิจ','Business expenses','营业成本']),cash(row.businessCosts)],
+        [loc(['รายรับฟรีแลนซ์','Freelance receipts','自由职业收入']),cash(row.freelanceReceipts)],
+        [loc(['ต้นทุนฟรีแลนซ์','Freelance expenses','自由职业成本']),cash(row.freelanceCosts)],
+        [t('monthIncome'),cash(row.income)],[t('monthExpenses'),cash(row.expenses)],
+      ])+'</details>').join('');
+  }
   if(view==='settings')body=settingsBody();
-  if(view==='help')body=helpBody();
+  if(view==='privacy'){
+    body='<iframe class="privacy-frame" title="'+esc(title)+'" src="./privacy.html#'+state.lang+'"></iframe>'+
+      '<div class="inline-buttons">'+button(t('back'),'settings')+'</div>';
+  }
+  if(view==='help')body=helpBody()+button(t('startPractice'),'practice');
+  if(view==='practice'){title=t('startPracticeTitle');body=interviewPracticeBody(state.practice,lifeUi);}
   if(view==='support')body=supportBody();
   if(view==='category'){title=t(state.category);body=categoryBody();}
   if(view==='sleep-overnight'){
@@ -1182,6 +1227,7 @@ function downloadSave(raw,filename){
 }
 let importText=null;
 modal.addEventListener('change',async e=>{
+  if(e.target.dataset.practiceField){state.practice=applyInterviewPractice(state.practice,'practice-select',e.target.value);show('practice');return;}
   const toggle=e.target.dataset.setting;
   if(toggle){
     const key=toggle==='motion'?'reduced':toggle;
@@ -1219,6 +1265,16 @@ app.addEventListener('focusout',e=>{
   if(e.target.dataset.lifeField&&e.target.isConnected)updateDebtField(e.target,true);
 });
 app.addEventListener('change',e=>{
+  const field=e.target.dataset.startField;
+  if(field){
+    state.startDraft=updateStartDraft(state.startDraft,field,e.target.type==='checkbox'?e.target.checked:e.target.value);
+    if(field==='provinceId'||field==='workRegion'){
+      const provinceId=field==='provinceId'?state.startDraft.provinceId:state.startBackground.provinceId;
+      state.startBackground={...resolveBackground({...state.startDraft,provinceId}),familyId:state.startBackground.familyId};
+    }
+    render();return;
+  }
+
   if(e.target.id==='skip-tutorial')state.skipTutorial=e.target.checked;
   if(e.target.name==='gender'&&e.target.form?.id==='origin-form'){
     state.gender=e.target.value;
@@ -1241,12 +1297,14 @@ app.addEventListener('submit',e=>{
   const gender=new FormData(e.target).get('gender');
   if(CHARACTER_GENDERS.includes(gender))state.gender=gender;
   app.querySelectorAll('[data-life-field]').forEach(input=>updateDebtField(input,true));
+  if(state.startDraft.mode==='education'){state.page='education';state.educationStage=0;render();window.scrollTo(0,0);return;}
   if(hasOccupiedSlot(state.saveSlot))show('confirm');else begin();
 });
 function begin(){
   const origin=origins[state.origin];
   state.sim=startNew(state.name.trim()||t('nameDefault'),origin.id,String(state.origin),state.difficulty,state.saveSlot,{
-    legacySlot:state.legacySlot, skipTutorial:state.skipTutorial, finance:state.finance, ...state.finance, gender:state.gender,
+    legacySlot:state.legacySlot, skipTutorial:state.skipTutorial, finance:state.finance, ...state.finance, gender:state.gender, background:state.startBackground,
+    education:state.startDraft.mode==='education'?educationQuote({...state.startDraft,familyId:state.startBackground.familyId}):null,
   });
   close();enterCurrent();
 }
@@ -1380,7 +1438,20 @@ function handleClick(e){
   if(sim?.saveState==='conflict'&&['action','interview-start','interview-answer','interview-commit','choice','begin-story','archive-life','month-ack','choose-relationship','life-retire','life-epilogue','confirm-resign','achievement-pin'].includes(command)){
     show('save-health');return;
   }
-  if(command==='lang'){
+  if(command==='practice'||['practice-start','practice-answer','practice-reset'].includes(command)){
+    state.practice=command==='practice'?createInterviewPractice():applyInterviewPractice(state.practice,command,val);
+    show('practice');
+  }else if(command==='start-roll'&&state.startDraft.provinceId==='random'){
+    state.startBackground={...resolveBackground(state.startDraft),familyId:state.startBackground.familyId};render();
+  }else if(command==='education-back'||command==='education-continue'){
+    if(state.page!=='education')return;
+    if(command==='education-back'&&state.educationStage===0)state.page='setup';
+    else state.educationStage=Math.min(3,state.educationStage+(command==='education-back'?-1:1));
+    render();window.scrollTo(0,0);
+  }else if(command==='education-finish'){
+    if(state.page!=='education'||state.educationStage!==3)return;
+    if(hasOccupiedSlot(state.saveSlot))show('confirm');else begin();
+  }else if(command==='lang'){
     state.lang=val;pref('lang',val);state.dialogue='';state.notice='';
     const dialog=modal.open?modal.dataset.view:null;
     render();if(dialog)show(dialog);
@@ -1394,7 +1465,7 @@ function handleClick(e){
   else if(command==='slot-new'){
     state.saveSlot=Number(val);state.page='setup';state.origin=0;state.name='';state.gender='male';state.difficulty='standard';
     state.skipTutorial=readPref('tutorialComplete','off')==='on';
-    state.finance=financeSetup();
+    state.finance=financeSetup();state.startDraft=createStartDraft();state.startBackground=resolveBackground(state.startDraft);
     state.legacySlot=state.suggestedLegacy===state.saveSlot?null:state.suggestedLegacy;
     close();render();
   }else if(command==='slot-load'){
@@ -1599,12 +1670,12 @@ function handleClick(e){
     if(hasOccupiedSlot(state.importSlot))show('import-confirm');else applyImportedSave();
   }else if(command==='apply-import'){applyImportedSave();}
   else if(command==='close'){close();}
-  else if(['settings','story','credits','goals','journal','jobBoard','businessBoard','recap','help','timeline','career-history','month-report','support','dashboard','character-gender','more','weather','wellness'].includes(command)){show(command);}
+  else if(['settings','privacy','story','credits','goals','journal','jobBoard','businessBoard','recap','help','timeline','career-history','month-report','support','dashboard','character-gender','more','weather','wellness'].includes(command)){show(command);}
 }
 app.addEventListener('click',handleClick);
 modal.addEventListener('click',handleClick);
 render();
 setInterval(updateTime,160);
-if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol.startsWith('http')&&!navigator.userAgent.includes('BangRakDaysAndroid')){
+if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol.startsWith('http')&&!nativeAndroid){
   addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 }

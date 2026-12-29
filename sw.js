@@ -1,5 +1,6 @@
-const CACHE='bang-rak-days-v12';
+const CACHE='bang-rak-days-v13';
 const FILES=[
+  './birth-regions.js','./education-path.js','./start-path-ui.js','./start-path.css',
   './','./index.html','./styles.css','./lifecycle.css','./play-shell.css','./main.js','./asset.js','./labels.js','./simulation.js',
   './story.js','./onboarding.js','./help.js','./legacy.js','./milestones.js','./catalogs.js','./career-kpi.js','./interview.js','./interview-content.js','./interview-business-content.js','./interview-ui.js','./clock.js','./weather-audio.js','./world.js','./people.js','./manifest.webmanifest',
   './life-cycle.js','./life-story.js','./life-finance.js','./life-ui.js','./career-ledger.js','./month-plan.js',

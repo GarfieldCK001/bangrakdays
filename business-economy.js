@@ -27,14 +27,14 @@ export function businessCapitalTarget(cost, business, level = 1, rate = 1, { leg
   return cost + STARTUP_SUPPLY_RESERVE * business.supply + reserve;
 }
 
-export function businessOrderQuote(business, { level, reputation, blackout = false, weatherEnergy = 0, legacy = false }) {
+export function businessOrderQuote(business, { level, reputation, blackout = false, weatherEnergy = 0, legacy = false, marketRate = 1 }) {
   const levelBonus = legacy ? 100 : BUSINESS_LEVEL_BONUS;
   const reputationBonus = legacy ? 10 : BUSINESS_REPUTATION_BONUS;
   const { pay, supply, exposed } = business;
   const outageLoss = blackout && !exposed ? 25 + 10 * (level - 1) : 0;
   const rainLoss = exposed ? weatherEnergy * 4 : 0;
   const reputationValue = Math.min(reputation, BUSINESS_REPUTATION_CAP) * reputationBonus;
-  const net = pay + levelBonus * (level - 1) + reputationValue - supply - outageLoss - rainLoss;
+  const net = Math.round((pay + levelBonus * (level - 1) + reputationValue) * marketRate) - supply - outageLoss - rainLoss;
   return { net, supply, outageLoss, rainLoss };
 }
 

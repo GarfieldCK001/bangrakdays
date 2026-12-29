@@ -1,4 +1,5 @@
 import { HOMES, homeProfile, currentHomeCosts, homeMonthCosts, settleHomeCosts } from './home-life.js';
+import { economyFor } from './birth-regions.js';
 
 // Fictional game accounting. Every amount is in whole baht.
 export const STARTING_SUPPORT = 10_000;
@@ -86,7 +87,27 @@ function isMonthEnd(day) {
   return day % DAYS_PER_MONTH === 0;
 }
 
+export function creditPlan(run) {
+  return run.cardPlan ?? 'standard';
+}
+
+export function deviceCondition(run, id) {
+  const installed = run.equipmentDates?.[id] ?? 1;
+  const months = Math.floor(Math.max(0, run.day - installed) / DAYS_PER_MONTH);
+  return Math.max(40, 100 - months * (id === 'phone' ? 3 : 2));
+}
+
+export function phoneOffer(run) {
+  const year = Math.floor((run.day - 1) / (12 * DAYS_PER_MONTH)) + 1;
+  const current = run.phoneModel ?? 0;
+  const tradeIn = current ? Math.floor(800 * deviceCondition(run, 'phone') / 100 / (1 + year - current)) : 0;
+  return {year, current, price: 5200 + 100 * Math.min(15, year - 1) - tradeIn, tradeIn};
+}
+
 function creditLimitFor(run) {
+  const plan = creditPlan(run);
+  if (plan === 'none') return 0;
+  if (plan === 'starter') return 2500;
   const stableJob = run?.jobId && run.jobShifts >= 7 ? run.workLevel : 0;
   const provenBusiness = run?.businessId && run.businessOrders >= 12 ? run.businessLevel : 0;
   return STARTER_CARD_LIMIT + 2_000 * Math.max(stableJob, provenBusiness);
@@ -190,18 +211,20 @@ export function householdEffects(run) {
   for (const id of new Set(run.gear)) {
     if (id === 'comfort' || !Object.hasOwn(HOUSEHOLD_GOODS, id)) continue;
     const good = HOUSEHOLD_GOODS[id];
+    const condition = deviceCondition(run, id) / 100;
     effects.monthlyElectricity += good.electricity;
-    effects.recovery += good.recovery;
+    effects.recovery += Math.round(good.recovery * condition);
     effects.morale += good.morale;
-    effects.mealDiscount += good.mealDiscount;
-    effects.gigBonus += good.gigBonus;
-    effects.restBonus += good.restBonus ?? 0;
+    effects.mealDiscount += Math.round(good.mealDiscount * condition);
+    effects.gigBonus += Math.round(good.gigBonus * condition);
+    effects.restBonus += Math.round((good.restBonus ?? 0) * condition);
     effects.backupPower ||= Boolean(good.backupPower);
   }
   effects.morale = Math.min(2, effects.morale) + home.morale;
   const bought = run.finance?.comfortBoughtDay;
   const comfort = HOUSEHOLD_GOODS.comfort;
   if (bought && run.day - bought < comfort.duration) effects.energyDiscount = comfort.energyDiscount;
+  if (run.phoneModel) effects.gigBonus += Math.round(18 * deviceCondition(run, 'phone') / 100 / (1 + .15 * (phoneOffer(run).year - run.phoneModel)));
   return effects;
 }
 
@@ -209,14 +232,15 @@ function dailyMeals(rate, discount = 0) {
   return Math.round((DAILY_MEAL - discount) * rate);
 }
 
-export function startingLivingCosts(rate = 1) {
-  return ROOM_RENT + BASE_ELECTRICITY + DAYS_PER_MONTH * dailyMeals(rate);
+export function startingLivingCosts(rate = 1, background = null) {
+  const { livingRate } = economyFor(background);
+  return currentHomeCosts(null,background).rent + BASE_ELECTRICITY + DAYS_PER_MONTH * dailyMeals(rate * livingRate);
 }
 
 export function financeBill(run, rate = 1, overhead = 0) {
   const household = householdEffects(run);
   const monthly = isMonthEnd(run.day);
-  const meal = dailyMeals(rate, household.mealDiscount);
+  const meal = dailyMeals(rate * economyFor(run.background).livingRate, household.mealDiscount);
   const home = monthly ? homeMonthCosts(run, run.day) : { rent: 0, housing: 0, petFood: 0, car: 0 };
   const rent = Math.max(0, home.rent - (run.finance?.legacyRentCredit ?? 0));
   // Daily usage is tracked as the monthly price of the installed gear divided by 30.
@@ -246,7 +270,7 @@ export function financeSummary(run) {
   const f = run.finance ?? createLifeFinance({ day: run.day });
   const { credit, student } = f;
   const nextMonthlyBillDay = monthEnd(run.day);
-  const homeCosts = currentHomeCosts(run.homeLife);
+  const homeCosts = currentHomeCosts(run.homeLife,run.background);
   const nextHomeCosts = homeMonthCosts(run, nextMonthlyBillDay);
   return {
     arrears: f.arrears,
@@ -289,7 +313,7 @@ export function financeMonthlyForecast(run, rate, weeklyOverhead = 0) {
   const last = finance.nextMonthlyBillDay;
   const days = last - run.day + 1;
   const weeks = Math.floor(last / 7) - Math.floor((run.day - 1) / 7);
-  const food = days * dailyMeals(rate, householdEffects(run).mealDiscount);
+  const food = days * dailyMeals(rate * economyFor(run.background).livingRate, householdEffects(run).mealDiscount);
   const power = Math.round(((run.finance?.electricityUsed ?? 0) + days * finance.monthlyElectricity) / DAYS_PER_MONTH);
   const overhead = weeklyOverhead * weeks;
   const card = finance.creditPastDue + (finance.creditDueDay && finance.creditDueDay <= last ? finance.creditCurrentMinimum : 0);
@@ -311,6 +335,7 @@ export function purchaseOffer(run, id, { credit = false } = {}) {
   else if (work < item.minWork) reason = 'shopWork';
   else if (days) reason = 'cooldown';
   else if (credit && item.cashOnly) reason = 'cashOnly';
+  else if (credit && creditPlan(run) === 'none') reason = 'cardRequired';
   else if (credit && (f.credit.pastDue || f.warningDay)) reason = 'delinquent';
   else if (credit && f.credit.balance + item.price > creditLimitFor(run)) reason = 'limit';
   else if (!credit && run.cash < item.price) reason = 'cash';

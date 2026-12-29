@@ -769,7 +769,7 @@ function workPlan(scene){
     if(occupied.has(seat.join(',')))seat=[u,v-1];
     return {seat,type};
   });
-  return {layout,level,u0,v0,length,width,objects,occupied,desks,playerSpot:desks[0].seat};
+  return {layout,level,u0,v0,length,width,objects,occupied,desks,playerSpot:desks[0].seat,venueId:scene.id};
 }
 
 function wallPanel(c,u,v,w,height,color,z=0){
@@ -900,6 +900,15 @@ function facility(c,plan,blackout){
   rect(c,x-signWidth/2+1,y-5,signWidth-2,10,blackout?ink:accent);
   for(let i=0;i<level;i++)rect(c,x+signWidth/2-6-i*4,y-2,2,4,top);
   const signColor=blackout?'#acb0b1':ink;
+  const venueIndex=Object.keys(workplaces).indexOf(plan.venueId);
+  const markerColors=['#a6e8ff','#f4d08b','#f4bac1','#b7edbf','#e2ccff'];
+  const marker=blackout?ink:markerColors[venueIndex%markerColors.length]??top;
+  rect(c,x-signWidth/2+3,y-3,5,5,marker);
+  rect(c,x-signWidth/2+4,y-2,3,3,ink);
+  if(plan.venueId.startsWith('business-')){
+    ground(c,u+1,v+d+.10,Math.min(2+w*.12,3.5),.34,marker);
+  }
+
   for(let row=0;row<3;row++){
     const seed=(layout.anchor.charCodeAt(row%layout.anchor.length)+layout.service.charCodeAt(row%layout.service.length))|1;
     for(let col=0;col<6;col++)if(seed>>col&1)rect(c,x-9+col*2,y-3+row*2,2,2,signColor);
@@ -1366,7 +1375,7 @@ export class World {
       const morale=this.run?.morale??70;
       let mood='idle';
       if(outage)mood='worried';
-      else if(isPlayer)mood=activeMood??(tired?'tired':morale>=87?'happy':'idle');
+      else if(isPlayer)mood=activeMood??(tired?'tired':morale<42?'worried':morale>=78?'happy':'idle');
       else if(now<actor.wave)mood='happy';
       else if(working||!this.plan&&(actor.i===0||actor.i===1)&&!moving)mood='work';
       if(isPlayer||working)ground(c,actor.u+.16,actor.v+.20,.68,.64,'#635c4f99');
@@ -1396,7 +1405,7 @@ export class World {
         :this.weather==='storm'&&actor.i===1&&t%7500<1200?'weather'
         :null;
       if(thoughtKind)thoughtQueue.push([x-(isPlayer&&!this.title?15:6),y-4,thoughtKind]);
-      else if(isPlayer&&activeMood&&!this.title)pixels(c,x+6,y-25,mood,Math.floor(t/235));
+      else if(isPlayer&&mood!=='idle'&&!this.title)pixels(c,x+6,y-25,mood,Math.floor(t/235));
     }
     return thoughtQueue;
   }

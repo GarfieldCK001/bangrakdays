@@ -15,14 +15,16 @@ const RETIREMENT_BUDGET_TARGET = 10_000 * 25 * MONTHS_PER_YEAR;
 const WORK_SCORE_TARGET = 4_200;
 const MAX_FAMILY_ALLOWANCE = 2_500;
 const endingIds = ['shop', 'freelance', 'job', 'reserve', 'restart'];
+const receiptKeys = ['payroll','commute','businessReceipts','businessCosts','freelanceReceipts','freelanceCosts'];
 const monthKeys = [
+  ...receiptKeys,
   'year', 'month', 'age', 'day', 'cash', 'netWorth', 'debt', 'energy', 'morale', 'skill', 'reputation',
   'income', 'expenses', 'allowance', 'netChange', 'shifts', 'gigs', 'orders',
   'studentDue', 'studentPaid', 'cardDue', 'cardPaid',
 ];
 const scoreCaps = { wealth: 30, solvency: 15, skill: 15, reputation: 15, wellbeing: 10, work: 15 };
 const terminalKeys = ['age', 'day', 'cash', 'netWorth', 'debt', 'energy', 'morale', 'skill', 'reputation', 'shifts', 'gigs', 'orders'];
-const trackingKeys = ['openingWorth', 'income', 'expenses', 'allowance', 'shifts', 'gigs', 'orders', 'studentPaid', 'cardPaid'];
+const trackingKeys = [...receiptKeys,'openingWorth', 'income', 'expenses', 'allowance', 'shifts', 'gigs', 'orders', 'studentPaid', 'cardPaid'];
 
 function number(value, min = 0, max = 1_000_000_000_000) {
   return Number.isSafeInteger(value) ? Math.min(max, Math.max(min, value)) : 0;
